@@ -12,6 +12,11 @@ const p = {
   giraComCabeca: ['cabeca', 'olhos', 'sobrancelhas', 'boca'],
   pecas: J.base, bracoD: braco('direito'), bracoE: braco('esquerdo'), olhos: pega(OLHOS, J.olhos), sobrancelhas: {}, boca: pega(BOCA, J.boca),
   // uso: calma (parado), fala (escolhida sozinha pela voz), forte (só no pico da voz), manual (só quando alguém escolhe)
+  expressoes: {
+    neutra: { nome: 'Neutra', olhos: 'aberto', boca: 'fechada' }, sorriso: { nome: 'Sorriso', olhos: 'aberto', boca: 'sorriso' }, feliz: { nome: 'Feliz', olhos: 'feliz', boca: 'sorrisao' },
+    deboche: { nome: 'Deboche', olhos: 'deboche', boca: 'canto' }, susto: { nome: 'Susto', olhos: 'susto', boca: 'surpresa' }, bravo: { nome: 'Com raiva', olhos: 'bravo', boca: 'brava' },
+    triste: { nome: 'Triste', olhos: 'triste', boca: 'triste' }, chorando: { nome: 'Choro', olhos: 'marejado', boca: 'triste' }, cansado: { nome: 'Cansaço', olhos: 'cansado', boca: 'fechada' }, falando: { nome: 'Falando', olhos: 'aberto', boca: 'pouco' }, gritando: { nome: 'Grito', olhos: 'bravo', boca: 'grande' },
+  },
   poses: {
     neutra: { nome: 'Neutra', bracoD: 'solto', bracoE: 'solto', uso: 'calma', lado: '' },
     explicaD: { larga: true, nome: 'Explica (direita)', bracoD: 'explica', bracoE: 'solto', giro: 4, uso: 'fala', lado: 'D' },

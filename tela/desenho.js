@@ -16,8 +16,10 @@ export async function carregarPersonagem(id) {
 const peca = (P, e, nome) => {
   const pose = P.poses[e.pose];
   if (nome === 'olhos') return P.olhos[e.olhos];
-  if (nome === 'boca') return P.boca[e.boca] || P.boca.fechada;
+  if (nome === 'boca') return P.boca[e.boca];
   if (nome === 'sobrancelhas') return e.sobrancelhas && P.sobrancelhas[e.sobrancelhas];
+  if (nome === 'rosto') return P.rosto?.[e.rosto];
+  if (nome === 'pose') return P.corpos?.[pose.corpo];
   const [b, parte] = nome.split('.');
   return parte ? P[b][e[b] || pose[b]]?.[parte] : P.pecas[nome];
 };

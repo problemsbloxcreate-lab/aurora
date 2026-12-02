@@ -3,8 +3,8 @@ Feito do zero; não copie nada do Animador (LEGACY). Só neste computador: sem r
 
 ## Mapa
 - `nomes.js`: todos os nomes, provisórios. Nenhum outro arquivo escreve o nome do programa.
-- `nucleo/`: miolo sem tela (navegador e Node). `projeto` (formato e conferência), `comandos` (única porta de mudança), `voz` (som vira pose, boca e corte), `estado` (o que aparece no tempo t).
-- `tela/`: `app` (liga tudo), `desenho` (um quadro), `exportar` + `mp4` (vídeo), `guarda` (salvar; a nuvem troca só este arquivo).
+- `nucleo/`: miolo sem tela (navegador e Node). `projeto` (formato e conferência), `comandos` (única porta de mudança), `voz` (som vira pose, boca e corte), `estado` (o que aparece no tempo t), `psd` + `compor` + `organizar` (PSD ou PNG vira personagem), `zip`.
+- `tela/`: `app` (liga tudo), `desenho` (um quadro), `exportar` + `mp4` (vídeo), `poses` (aba de poses), `importar` (PSD e PNG), `guarda` (salvar; a nuvem troca só este arquivo).
 - `personagens/<id>/personagem.json`: camadas, poses, olhos e bocas.
 - `ferramentas/`: `servidor` (abrir), `ia` (comandos sem tela), `personagem-problems` (refaz o personagem.json).
 - `docs/FORMATO.md`: formato do projeto e do personagem. `saida/`: descartável, fora do git.
@@ -16,4 +16,6 @@ Feito do zero; não copie nada do Animador (LEGACY). Só neste computador: sem r
 - Nenhuma dependência sem um motivo forte. Regra de animação mora em `nucleo/`, com teste.
 - Mudança de projeto só por comando (vale desfazer e conferência). `estado()` depende só do projeto e do tempo: prévia e vídeo saem iguais.
 - Mudou o formato: suba `VERSAO`, escreva a conversão e atualize o FORMATO.md.
+- A boca não mexe por padrão: fica numa pose e só troca com a expressão da cena.
+- Desenho achado na internet: só teste local; nunca no repositório.
 - Os desenhos do Problems (frente) são só para teste; os definitivos vêm da equipe, em três-quartos.

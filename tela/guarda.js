@@ -1,17 +1,22 @@
 // GUARDA LOCAL (IndexedDB): projetos e sons só neste computador. A nuvem (etapa 3) troca este arquivo, sem mexer no resto.
 const abre = () => new Promise((ok, no) => {
-  const r = indexedDB.open('pngtuber-novo', 1);
-  r.onupgradeneeded = () => { r.result.createObjectStore('projetos', { keyPath: 'id' }); r.result.createObjectStore('arquivos'); };
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  const r = indexedDB.open('pngtuber-novo', 2);
+  r.onupgradeneeded = () => { const d = r.result, tem = d.objectStoreNames; if (!tem.contains('projetos')) d.createObjectStore('projetos', { keyPath: 'id' }); if (!tem.contains('arquivos')) d.createObjectStore('arquivos'); if (!tem.contains('personagens')) d.createObjectStore('personagens', { keyPath: 'id' }); };
+  r.onblocked = () => dispatchEvent(new CustomEvent('guarda-presa')); // outra aba com a versão antiga: abre sozinho quando ela fechar
+  r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); db = null; }; ok(r.result); }; r.onerror = () => no(r.error);
 });
 let db;
-const faz = async (loja, modo, f) => { db ??= await abre(); return new Promise((ok, no) => { const t = db.transaction(loja, modo), r = f(t.objectStore(loja)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
+const faz = async (loja, modo, f) => { const d = await (db ??= abre().catch(e => { db = null; throw e; })); return new Promise((ok, no) => { const t = d.transaction(loja, modo), r = f(t.objectStore(loja)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
 
 export const Guarda = {
   projetos: () => faz('projetos', 'readonly', s => s.getAll()),
   abrir: id => faz('projetos', 'readonly', s => s.get(id)),
   salvar: (p, extra = {}) => faz('projetos', 'readwrite', s => s.put({ id: p.id, p, ...extra })),
   apagar: id => faz('projetos', 'readwrite', s => s.delete(id)),
+  personagens: () => faz('personagens', 'readonly', s => s.getAll()),
+  personagem: id => faz('personagens', 'readonly', s => s.get(id)),
+  salvarPersonagem: r => faz('personagens', 'readwrite', s => s.put(r)),
+  apagarPersonagem: id => faz('personagens', 'readwrite', s => s.delete(id)),
   porArquivo: (nome, blob) => faz('arquivos', 'readwrite', s => s.put(blob, nome)),
   arquivo: nome => faz('arquivos', 'readonly', s => s.get(nome)),
 };

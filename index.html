@@ -17,13 +17,13 @@
   <section id="s-inicio"><div class="lin"><h1 data-nome="inicio"></h1><div class="esp"></div><input class="campo bus" id="busca" placeholder="Buscar projeto" aria-label="Buscar projeto"><button class="bt p" id="novo">Novo projeto</button></div><div class="gr" id="lista"></div></section>
   <section id="s-poses">
     <aside class="pn" style="width:200px"><h3>Personagens</h3><div id="pers"></div></aside>
-    <div class="cp"><div class="bar"><b id="vista">Frente</b><span class="fraco" id="aviso-teste"></span></div><div class="ps" id="grade"></div></div>
-    <aside class="pn d" style="width:300px"><canvas id="pv" width="540" height="640"></canvas><h3>Braço direito</h3><div class="ch" data-ch="bracoD"></div><h3>Braço esquerdo</h3><div class="ch" data-ch="bracoE"></div><h3>Olhos</h3><div class="ch" data-ch="olhos"></div><h3>Boca</h3><div class="ch" data-ch="boca"></div><button class="bt largo" id="falar">Testar a fala</button></aside>
+    <div class="cp" id="solta-pers"><div class="bar" id="barra-poses"></div><div class="ps" id="grade"></div></div>
+    <aside class="pn d" style="width:300px"><canvas id="pv" width="540" height="640"></canvas><div id="pv-op"></div></aside>
   </section>
   <section id="s-editor"><div class="cp">
     <div class="meio">
       <aside class="pn" style="width:210px"><h3>Poses</h3><div class="ps duas" id="rapidas"></div></aside>
-      <div class="pal"><canvas id="palco" width="540" height="960"></canvas><div class="vazio" id="vazio"><b>Comece pela voz</b><span>Solte um áudio aqui ou escolha um arquivo. As poses, a boca e os cortes entram sozinhos.</span><button class="bt p" data-voz>Escolher áudio</button></div></div>
+      <div class="pal"><canvas id="palco" width="540" height="960"></canvas><div class="vazio" id="vazio"><b>Comece pela voz</b><span>Solte um áudio aqui ou escolha um arquivo. As poses e os cortes entram sozinhos.</span><button class="bt p" data-voz>Escolher áudio</button></div></div>
       <aside class="pn d" style="width:260px" id="lado"></aside>
     </div>
     <div class="tl"><div class="bar"><button class="bt" id="tocar">Tocar</button><b id="tempo">00:00.00</b><div class="esp"></div><button class="bt" id="desfaz">Desfazer</button><button class="bt" id="refaz">Refazer</button><button class="bt" data-voz>Trocar voz</button><button class="bt p" id="montar">Montar pela voz</button></div><div class="faixas" id="faixas"></div></div>

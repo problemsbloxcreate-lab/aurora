@@ -9,14 +9,15 @@ const primeiro = p => p.elenco[0].id;
 const confereRosto = (p, quem, a, ctx) => {
   const P = ctx?.personagens?.[acha(p, 'elenco', quem).personagem]; if (!P) return;
   if (a.pose && !Object.hasOwn(P.poses, a.pose)) throw Error(`pose desconhecida: ${a.pose}`);
+  if (a.expressao && !Object.hasOwn(P.expressoes || {}, a.expressao)) throw Error(`expressão desconhecida: ${a.expressao}`);
   if (a.olhos && !Object.hasOwn(P.olhos, a.olhos)) throw Error(`olhos desconhecidos: ${a.olhos}`);
 };
 
 export const COMANDOS = {
   renomear: { ajuda: 'nome', faz(p, { nome }) { p.nome = String(nome ?? '').trim().slice(0, 120) || 'Sem nome'; } },
-  opcao: { ajuda: 'chave (quique, piscar, respirar), valor', faz(p, { chave, valor }) { if (!Object.hasOwn(p.opcoes, chave)) throw Error('opção desconhecida'); p.opcoes[chave] = !!valor; } },
+  opcao: { ajuda: 'chave (quique, piscar, respirar, bocaFala = boca mexe com a voz), valor', faz(p, { chave, valor }) { if (!Object.hasOwn(p.opcoes, chave)) throw Error('opção desconhecida'); p.opcoes[chave] = !!valor; } },
   fundo: { ajuda: 'cor1, cor2', faz(p, a) { for (const k of ['cor1', 'cor2']) if (a[k]) { if (!/^#[0-9a-f]{6}$/i.test(a[k])) throw Error('cor inválida'); p.fundo[k] = a[k]; } } },
-  personagem: { ajuda: 'quem?, x?, y?, escala?', faz(p, { quem = primeiro(p), ...a }) { const e = acha(p, 'elenco', quem); for (const k of ['x', 'y', 'escala']) if (a[k] != null) e[k] = +a[k]; } },
+  personagem: { ajuda: 'quem?, personagem?, x?, y?, escala?', faz(p, { quem = primeiro(p), ...a }, ctx) { const e = acha(p, 'elenco', quem); for (const k of ['x', 'y', 'escala']) if (a[k] != null) e[k] = +a[k]; if (a.personagem) { if (ctx?.personagens && !Object.hasOwn(ctx.personagens, a.personagem)) throw Error('personagem desconhecido'); e.personagem = a.personagem; } } },
 
   audio: { ajuda: 'arquivo, nome?, duracao, inicio?, quem?', faz(p, a) { p.audios.push({ id: id('a'), arquivo: a.arquivo, nome: a.nome || 'Voz', inicio: a.inicio || 0, duracao: a.duracao, quem: a.quem || primeiro(p) }); } },
   tirarAudio: { ajuda: 'id', faz(p, a) { tira(p, 'audios', a.id); } },
@@ -31,6 +32,12 @@ export const COMANDOS = {
     for (const k of ['pose', 't', 'olhos']) if (a[k] !== undefined) x[k] = a[k];
     if (!x.olhos) delete x.olhos; ordena(p.poses);
   } },
+  expressao: { ajuda: 't, expressao, quem? (vale até a próxima)', faz(p, { t, expressao, quem = primeiro(p) }, ctx) {
+    confereRosto(p, quem, { expressao }, ctx); p.expressoes = p.expressoes.filter(x => dono(p, x) !== quem || Math.abs(x.t - t) >= .02);
+    p.expressoes.push({ id: id('x'), quem, t, expressao }); ordena(p.expressoes);
+  } },
+  mudarExpressao: { ajuda: 'id, expressao?, t?', faz(p, { id: i, ...a }, ctx) { const x = acha(p, 'expressoes', i); confereRosto(p, dono(p, x), a, ctx); for (const k of ['expressao', 't']) if (a[k] !== undefined) x[k] = a[k]; ordena(p.expressoes); } },
+  tirarExpressao: { ajuda: 'id', faz(p, a) { tira(p, 'expressoes', a.id); } },
   tirarPose: { ajuda: 'id', faz(p, a) { tira(p, 'poses', a.id); } },
 
   corte: { ajuda: 't, zoom, x?, y?', faz(p, { t, zoom, x, y }) {
@@ -44,7 +51,7 @@ export const COMANDOS = {
   mudarLegenda: { ajuda: 'id, texto?, t?, fim?', faz(p, { id: i, ...a }) { const x = acha(p, 'legendas', i); for (const k of ['texto', 't', 'fim']) if (a[k] !== undefined) x[k] = a[k]; ordena(p.legendas); } },
   tirarLegenda: { ajuda: 'id', faz(p, a) { tira(p, 'legendas', a.id); } },
 
-  montarPelaVoz: { ajuda: 'audio (id), semente?, texto? (refaz poses, bocas e cortes; precisa do som)', faz(p, { audio, semente = 1, texto }, ctx) {
+  montarPelaVoz: { ajuda: 'audio (id), semente?, texto? (refaz poses, bocas e cortes, nunca as expressões; precisa do som)', faz(p, { audio, semente = 1, texto }, ctx) {
     const a = acha(p, 'audios', audio), som = ctx?.sons?.[a.arquivo]; if (!som) throw Error('som não carregado');
     const m = Voz.medir(som.amostras, som.taxa), q = a.quem, P = ctx.personagens[acha(p, 'elenco', q).personagem];
     const mom = Voz.momentos(m); if (!mom.length) throw Error('não ouvi voz neste áudio');

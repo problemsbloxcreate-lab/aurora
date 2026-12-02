@@ -1,5 +1,5 @@
 // FORMATO DO PROJETO (explicado em docs/FORMATO.md). Sem tela: roda no navegador e no Node.
-export const VERSAO = 1;
+export const VERSAO = 2;
 export const id = (p = 'x') => p + Math.random().toString(36).slice(2, 9);
 export const copia = o => JSON.parse(JSON.stringify(o));
 
@@ -8,15 +8,21 @@ export function novoProjeto({ nome = 'Sem nome', autor = 'Sem nome', largura = 1
   return {
     formato: 'projeto-pngtuber', versao: VERSAO, id: id('p'), nome, largura, altura, fps,
     criadoPor: autor, criadoEm: agora, mudadoPor: autor, mudadoEm: agora, versaoBase: 0,
-    opcoes: { quique: true, piscar: true, respirar: true },
+    opcoes: { quique: true, piscar: true, respirar: true, bocaFala: false },
     fundo: { cor1: '#f2b05e', cor2: '#d9713c' },
     elenco: [{ id: 'e1', personagem, vista: 'frente', x: 540, y: 2080, escala: 1.05 }],
-    audios: [], poses: [], bocas: [], camera: [], legendas: [],
+    audios: [], poses: [], expressoes: [], bocas: [], camera: [], legendas: [],
   };
 }
 
 const num = v => typeof v === 'number' && Number.isFinite(v);
-const LISTAS = { audios: ['inicio', 'duracao'], poses: ['t'], bocas: ['t'], camera: ['t', 'zoom'], legendas: ['t', 'fim'] };
+const LISTAS = { audios: ['inicio', 'duracao'], poses: ['t'], expressoes: ['t'], bocas: ['t'], camera: ['t', 'zoom'], legendas: ['t', 'fim'] };
+
+/** Traz um projeto antigo para a versão de hoje (numa cópia). */
+export function converter(p) {
+  if (p?.formato !== 'projeto-pngtuber' || !(p.versao < 2)) return p;
+  return { ...copia(p), versao: 2, expressoes: p.expressoes || [], opcoes: { ...p.opcoes, bocaFala: false } }; // v2: boca parada na expressão da cena
+}
 
 /** Devolve a lista de problemas (vazia = projeto bom). Nunca muda o projeto. */
 export function conferir(p) {
@@ -45,6 +51,6 @@ export function duracao(p) {
   let d = 0;
   for (const a of p.audios) d = Math.max(d, a.inicio + a.duracao);
   for (const l of p.legendas) d = Math.max(d, l.fim);
-  for (const x of p.poses) d = Math.max(d, x.t + .5);
+  for (const x of [...p.poses, ...p.expressoes]) d = Math.max(d, x.t + .5);
   return d || 3;
 }

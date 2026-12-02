@@ -1,22 +1,25 @@
-# Formato do projeto (versão 1)
+# Formato do projeto (versão 2)
 JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir()` em `nucleo/projeto.js` valida.
 
 | Campo | O que é |
 |---|---|
-| formato, versao, id, nome | `projeto-pngtuber`, 1, id, nome |
+| formato, versao, id, nome | `projeto-pngtuber`, 2, id, nome |
 | largura, altura, fps | 1080, 1920, 30 |
 | criadoPor/criadoEm, mudadoPor/mudadoEm | pessoa e hora (ms) |
 | versaoBase | versão da nuvem de onde este veio (etapa 3) |
-| opcoes | quique, piscar, respirar |
+| opcoes | quique, piscar, respirar, bocaFala (falso por padrão: a boca só troca com a expressão) |
 | fundo | cor1 (em cima), cor2 (embaixo) |
 | elenco[] | id, personagem, vista, x, y (chão, entre os pés), escala |
 | audios[] | id, arquivo, nome, inicio, duracao, quem (id do elenco) |
 | poses[] | id, t, pose, quem, olhos? — vale até a próxima |
-| bocas[] | id, t, forma, quem — vale até a próxima |
+| expressoes[] | id, t, expressao, quem — vale até a próxima; manda na pose |
+| bocas[] | id, t, forma, quem — só aparecem com bocaFala |
 | camera[] | id, t, zoom, x?, y? — corte seco; vale até o próximo; o primeiro é em 0 |
 | legendas[] | id, t, fim, texto, quem |
 
 Os sons ficam fora do projeto, com nome tirado do conteúdo.
+
+Versão 1 abre sozinha (`converter`): ganha `expressoes` vazia e boca parada.
 
 # Formato do personagem
 Unidade própria: pés em y = 0, para cima é negativo. Cada peça: `arq, x, y, w, h`.
@@ -25,3 +28,15 @@ Unidade própria: pés em y = 0, para cima é negativo. Cada peça: `arq, x, y, 
 - `bracoD`/`bracoE`: cada um com `doc` (número do documento oficial das poses), `tras`, `frente`.
 - `olhos`, `sobrancelhas`, `boca` (fala: fechada, pouco, aberta, grande, redonda, dentes).
 - `poses`: `nome, bracoD, bracoE, giro?, olhos?, boca?, uso, lado, larga?`. `uso`: calma (fim), fala (escolhida pela voz), forte (pico), manual. `larga`: braço aberto, não entra sozinha no close.
+
+- `expressoes`: `nome` e quais `olhos`, `boca`, `sobrancelhas`, `rosto` usar. `base`: o rosto de descanso. `pisca`: olhos da piscada.
+- `rosto`: rosto inteiro. `corpos` + `pose.corpo`: pose inteira num desenho só. `nomes`: nome mostrado de cada desenho.
+
+# PSD e PNG
+O original fica guardado e as peças são refeitas dele. `organizar()` decide o papel de cada camada: ajuste manual, depois nome, depois visível/escondida.
+- Grupos `Olhos`, `Boca`, `Sobrancelhas`, `Rosto`, `Braço direito`, `Braço esquerdo`, `Poses`: cada camada dentro é uma opção; a visível é a de descanso.
+- Grupo ou camada com nome terminado em `atrás`: parte de trás. O resto visível é parte fixa; solta e escondida fica fora. `Rascunho`, `Guia`, `Fundo`: fora.
+- Emoção no nome (feliz, brava, triste, susto...) vira expressão, juntando olhos e boca iguais.
+- PNG solto ou pasta: mesmas regras pelo nome; sem nome conhecido é pose inteira. Folha com fundo transparente é separada.
+- A chave da pose vem do nome da camada: mudar o nome mostrado não mexe nos projetos.
+- PSD de 8 bits RGB ou cinza. Efeitos de camada e texto vivo: só o que o PSD já guarda pintado.

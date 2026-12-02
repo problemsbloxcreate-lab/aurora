@@ -20,16 +20,19 @@ export function estado(proj, personagens, t) {
   const elenco = proj.elenco.map((e, i) => {
     const P = personagens[e.personagem], ev = ultimo(proj.poses.filter(x => dono(x) === e.id), t), bocaEv = ultimo(proj.bocas.filter(x => dono(x) === e.id), t);
     const poseId = ev && P.poses[ev.pose] ? ev.pose : P.padrao, pose = P.poses[poseId];
-    let olhos = ev?.olhos || pose.olhos || 'aberto';
-    if (proj.opcoes.piscar && olhos === 'aberto') { const z = piscada(t, i + 1); if (z) olhos = z === 1 ? 'meio' : 'fechado'; }
+    const ex = ultimo((proj.expressoes || []).filter(x => dono(x) === e.id), t), X = P.expressoes?.[ex?.expressao] || {}, B = { olhos: 'aberto', boca: 'fechada', ...P.base };
+    const acha = k => X[k] || pose[k] || B[k] || null; // a expressão da cena manda; sem ela, a da pose
+    let olhos = ev?.olhos || acha('olhos');
+    const fe = P.pisca?.fechado || (P.olhos.fechado && 'fechado'), me = P.pisca?.meio || (P.olhos.meio && 'meio') || fe;
+    if (proj.opcoes.piscar && fe && olhos === B.olhos) { const z = piscada(t, i + 1); if (z) olhos = z === 1 ? me : fe; }
     const forma = bocaEv?.forma || 'fechada', u = ev && ev.t > 0 ? desacelera(Math.min(1, (t - ev.t) / RAJADA)) : 1;
     let sx = 1, sy = 1;
     if (proj.opcoes.quique) { sy = 1 - .045 * (1 - u); sx = 1 + .03 * (1 - u); }
     if (proj.opcoes.respirar) sy *= 1 + .003 * Math.sin(t * Math.PI * 2 / 3);
     return {
       id: e.id, personagem: e.personagem, x: e.x, y: e.y, escala: e.escala, pose: poseId, olhos,
-      sobrancelhas: ev?.sobrancelhas || pose.sobrancelhas || null,
-      boca: forma === 'fechada' ? pose.boca || 'fechada' : forma, sx, sy, giro: (pose.giro || 0) * u,
+      sobrancelhas: ev?.sobrancelhas || acha('sobrancelhas'), rosto: acha('rosto'),
+      boca: proj.opcoes.bocaFala && forma !== 'fechada' && P.boca[forma] ? forma : acha('boca'), sx, sy, giro: (pose.giro || 0) * u,
     };
   });
   return {
