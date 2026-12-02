@@ -12,7 +12,7 @@ JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir(
 | elenco[] | id, personagem, vista, x, y (chão, entre os pés), escala |
 | audios[] | id, arquivo, nome, inicio, duracao, quem (id do elenco) |
 | poses[] | id, t, pose, quem, olhos? — vale até a próxima |
-| bocas[] | id, t, boca, quem — vale até a próxima |
+| bocas[] | id, t, forma, quem — vale até a próxima |
 | camera[] | id, t, zoom, x?, y? — corte seco; vale até o próximo; o primeiro é em 0 |
 | legendas[] | id, t, fim, texto, quem |
 

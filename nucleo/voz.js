@@ -48,6 +48,10 @@ export function bocas(m) {
     for (j = i + 1; j < f.length && f[j] === f[i]; j++);
     if (j - i < 2 && i > 0) f[i] = f[i - 1];
   }
+  for (let i = 0, k = 0; i < f.length; i++) { // por último: dentes (S, F) por mais de 3 quadros parecem sorriso parado
+    k = f[i] === 'dentes' ? k + 1 : 0;
+    if (k > 3) { for (; f[i] === 'dentes'; i++) f[i] = m.rms[i] / m.teto > .5 ? 'aberta' : 'pouco'; k = 0; }
+  }
   const r = [];
   f.forEach((forma, i) => { if (!i || forma !== f[i - 1]) r.push({ t: arred(i * PASSO), forma }); });
   if (r.at(-1).forma !== 'fechada') r.push({ t: arred(m.n * PASSO), forma: 'fechada' });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { novoProjeto, conferir } from '../nucleo/projeto.js';
 import { aplicar, Sessao } from '../nucleo/comandos.js';
+import * as Voz from '../nucleo/voz.js';
 import { estado, piscada } from '../nucleo/estado.js';
 const D = new URL('../personagens/problems/', import.meta.url), P = JSON.parse(fs.readFileSync(new URL('personagem.json', D))), personagens = { problems: P };
 // fala de mentira: 2 frases (0,5 a 2,5 s e 3,1 a 5,4 s), sílabas a 5 por segundo
@@ -54,4 +55,11 @@ test('todas as imagens e peças das poses existem', () => {
 test('o nome do programa só existe em nomes.js', () => {
   const R = new URL('../', import.meta.url), l = ['index.html', ...fs.readdirSync(new URL('tela/', R)).map(x => 'tela/' + x), ...fs.readdirSync(new URL('nucleo/', R)).map(x => 'nucleo/' + x)];
   for (const f of l) if (fs.existsSync(new URL(f, R))) assert.ok(!fs.readFileSync(new URL(f, R), 'utf8').includes('Programa novo'), f);
+});
+
+test('dentes nunca ficam mais de 3 quadros seguidos e pose alegre não entra sozinha', () => {
+  const n = 40, r = Voz.bocas({ n, voz: Array(n).fill(true), rms: Array(n).fill(.6), teto: 1, agudo: Array(n).fill(4000) });
+  r.forEach((x, i) => { if (x.forma === 'dentes') assert.ok((r[i + 1].t - x.t) * 30 <= 3.01); });
+  const P = JSON.parse(fs.readFileSync(new URL('../personagens/problems/personagem.json', import.meta.url)));
+  for (const p of Object.values(P.poses)) if (p.boca || p.olhos) assert.equal(p.uso, 'manual');
 });

@@ -470,7 +470,6 @@
    "nome": "Conta um",
    "bracoD": "um",
    "bracoE": "solto",
-   "boca": "canto",
    "uso": "fala",
    "lado": "D"
   },
@@ -497,7 +496,7 @@
    "bracoE": "alto",
    "olhos": "feliz",
    "boca": "sorrisao",
-   "uso": "forte",
+   "uso": "manual",
    "lado": "2"
   },
   "aponta": {

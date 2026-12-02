@@ -16,10 +16,10 @@ const p = {
     neutra: { nome: 'Neutra', bracoD: 'solto', bracoE: 'solto', uso: 'calma', lado: '' },
     explicaD: { larga: true, nome: 'Explica (direita)', bracoD: 'explica', bracoE: 'solto', giro: 4, uso: 'fala', lado: 'D' },
     explicaE: { larga: true, nome: 'Explica (esquerda)', bracoD: 'solto', bracoE: 'explica', giro: -4, uso: 'fala', lado: 'E' },
-    um: { nome: 'Conta um', bracoD: 'um', bracoE: 'solto', boca: 'canto', uso: 'fala', lado: 'D' },
+    um: { nome: 'Conta um', bracoD: 'um', bracoE: 'solto', uso: 'fala', lado: 'D' },
     cintura: { nome: 'Mãos na cintura', bracoD: 'cintura', bracoE: 'cintura', uso: 'fala', lado: '2' },
     acena: { nome: 'Acena', bracoD: 'acena', bracoE: 'solto', giro: -4, olhos: 'feliz', boca: 'sorrisao', uso: 'manual', lado: 'D' },
-    comemora: { nome: 'Comemora', bracoD: 'alto', bracoE: 'alto', olhos: 'feliz', boca: 'sorrisao', uso: 'forte', lado: '2' },
+    comemora: { nome: 'Comemora', bracoD: 'alto', bracoE: 'alto', olhos: 'feliz', boca: 'sorrisao', uso: 'manual', lado: '2' },
     aponta: { larga: true, nome: 'Aponta', bracoD: 'aponta', bracoE: 'solto', uso: 'fala', lado: 'D' },
   },
 };
