@@ -1,0 +1,440 @@
+{
+ "base": {
+  "capa": {
+   "arq": "capa.png",
+   "x": 135.33,
+   "y": -885.33,
+   "w": 269.33,
+   "h": 563.33
+  },
+  "pernas": {
+   "arq": "pernas.png",
+   "x": -226.67,
+   "y": -553.33,
+   "w": 455.33,
+   "h": 556
+  },
+  "cachecolTras": {
+   "arq": "cachecol-tras.png",
+   "x": -104,
+   "y": -947.33,
+   "w": 210.67,
+   "h": 50.67
+  },
+  "cabeca": {
+   "arq": "cabeca.png",
+   "x": -241.33,
+   "y": -1337.33,
+   "w": 468.67,
+   "h": 527.33
+  },
+  "corpo": {
+   "arq": "corpo.png",
+   "x": -136.67,
+   "y": -944.67,
+   "w": 275.33,
+   "h": 454
+  },
+  "cachecol": {
+   "arq": "cachecol.png",
+   "x": -136.67,
+   "y": -944.67,
+   "w": 275.33,
+   "h": 164
+  }
+ },
+ "Braço direito": {
+  "Parado": {
+   "tras": {
+    "arq": "braco-direito-parado-tras.png",
+    "x": -205.33,
+    "y": -899.33,
+    "w": 170,
+    "h": 243.33
+   },
+   "frente": {
+    "arq": "braco-direito-parado-frente.png",
+    "x": -224.67,
+    "y": -724.67,
+    "w": 130,
+    "h": 314
+   }
+  },
+  "Explicando": {
+   "tras": {
+    "arq": "braco-direito-explicando-tras.png",
+    "x": -231.33,
+    "y": -907.33,
+    "w": 196,
+    "h": 239.33
+   },
+   "frente": {
+    "arq": "braco-direito-explicando-frente.png",
+    "x": -457.33,
+    "y": -823.33,
+    "w": 320.67,
+    "h": 179.33
+   }
+  },
+  "Mão na cintura": {
+   "tras": null,
+   "frente": {
+    "arq": "braco-direito-mao-na-cintura-frente.png",
+    "x": -252.67,
+    "y": -908,
+    "w": 217.33,
+    "h": 423.33
+   }
+  },
+  "Acenar": {
+   "tras": null,
+   "frente": {
+    "arq": "braco-direito-acenar-frente.png",
+    "x": -362,
+    "y": -1158,
+    "w": 359.33,
+    "h": 373.33
+   }
+  },
+  "Comemorar": {
+   "tras": null,
+   "frente": {
+    "arq": "braco-direito-comemorar-frente.png",
+    "x": -336.67,
+    "y": -1158,
+    "w": 337.33,
+    "h": 373.33
+   }
+  },
+  "Apontar": {
+   "tras": null,
+   "frente": {
+    "arq": "braco-direito-apontar-frente.png",
+    "x": -504.67,
+    "y": -941.33,
+    "w": 494.67,
+    "h": 156.67
+   }
+  },
+  "Contar um": {
+   "tras": {
+    "arq": "braco-direito-contar-um-tras.png",
+    "x": -244.67,
+    "y": -908.67,
+    "w": 209.33,
+    "h": 221.33
+   },
+   "frente": {
+    "arq": "braco-direito-contar-um-frente.png",
+    "x": -326,
+    "y": -986.67,
+    "w": 173.33,
+    "h": 316
+   }
+  }
+ },
+ "Braço esquerdo": {
+  "Parado": {
+   "tras": {
+    "arq": "braco-esquerdo-parado-tras.png",
+    "x": 35.33,
+    "y": -878,
+    "w": 163.33,
+    "h": 228.67
+   },
+   "frente": {
+    "arq": "braco-esquerdo-parado-frente.png",
+    "x": 97.33,
+    "y": -714,
+    "w": 131.33,
+    "h": 307.33
+   }
+  },
+  "Explicando": {
+   "tras": {
+    "arq": "braco-esquerdo-explicando-tras.png",
+    "x": 35.33,
+    "y": -894.67,
+    "w": 195.33,
+    "h": 232.67
+   },
+   "frente": {
+    "arq": "braco-esquerdo-explicando-frente.png",
+    "x": 141.33,
+    "y": -808.67,
+    "w": 319.33,
+    "h": 170
+   }
+  },
+  "Mão na cintura": {
+   "tras": null,
+   "frente": {
+    "arq": "braco-esquerdo-mao-na-cintura-frente.png",
+    "x": 35.33,
+    "y": -900,
+    "w": 230.67,
+    "h": 404
+   }
+  },
+  "Acenar": {
+   "tras": null,
+   "frente": {
+    "arq": "braco-esquerdo-acenar-frente.png",
+    "x": 22.67,
+    "y": -1157.33,
+    "w": 344,
+    "h": 372.67
+   }
+  },
+  "Comemorar": {
+   "tras": null,
+   "frente": {
+    "arq": "braco-esquerdo-comemorar-frente.png",
+    "x": 16.67,
+    "y": -1162,
+    "w": 325.33,
+    "h": 377.33
+   }
+  },
+  "Apontar": {
+   "tras": null,
+   "frente": {
+    "arq": "braco-esquerdo-apontar-frente.png",
+    "x": 33.33,
+    "y": -945.33,
+    "w": 481.33,
+    "h": 160.67
+   }
+  }
+ },
+ "olhos": {
+  "Aberto": {
+   "arq": "olhos-aberto.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "Meio fechado": {
+   "arq": "olhos-meio-fechado.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "Fechado": {
+   "arq": "olhos-fechado.png",
+   "x": -85.33,
+   "y": -1034.67,
+   "w": 164,
+   "h": 23.33
+  },
+  "Feliz": {
+   "arq": "olhos-feliz.png",
+   "x": -83.33,
+   "y": -1044.67,
+   "w": 160,
+   "h": 33.33
+  },
+  "Surpreso": {
+   "arq": "olhos-surpreso.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "Bravo": {
+   "arq": "olhos-bravo.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "Triste": {
+   "arq": "olhos-triste.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "Deboche": {
+   "arq": "olhos-deboche.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "Olhando p/ esquerda": {
+   "arq": "olhos-olhando-p-esquerda.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "Olhando p/ direita": {
+   "arq": "olhos-olhando-p-direita.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "Olhando p/ cima": {
+   "arq": "olhos-olhando-p-cima.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "Cansado": {
+   "arq": "olhos-cansado.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "Marejado": {
+   "arq": "olhos-marejado.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  }
+ },
+ "boca": {
+  "Neutra": {
+   "arq": "boca-neutra.png",
+   "x": -23.33,
+   "y": -956.67,
+   "w": 50,
+   "h": 8.67
+  },
+  "M/B/P": {
+   "arq": "boca-m-b-p.png",
+   "x": -25.33,
+   "y": -961.33,
+   "w": 54.67,
+   "h": 18
+  },
+  "A": {
+   "arq": "boca-a.png",
+   "x": -25.33,
+   "y": -978.67,
+   "w": 54.67,
+   "h": 57.33
+  },
+  "A grande": {
+   "arq": "boca-a-grande.png",
+   "x": -32,
+   "y": -984.67,
+   "w": 68,
+   "h": 63.33
+  },
+  "A média": {
+   "arq": "boca-a-media.png",
+   "x": -25.33,
+   "y": -971.33,
+   "w": 55.33,
+   "h": 37.33
+  },
+  "E": {
+   "arq": "boca-e.png",
+   "x": -33.33,
+   "y": -977.33,
+   "w": 70,
+   "h": 46.67
+  },
+  "O": {
+   "arq": "boca-o.png",
+   "x": -18.67,
+   "y": -976,
+   "w": 40.67,
+   "h": 48.67
+  },
+  "U": {
+   "arq": "boca-u.png",
+   "x": -11.33,
+   "y": -959.33,
+   "w": 26,
+   "h": 16
+  },
+  "F/V": {
+   "arq": "boca-f-v.png",
+   "x": -28,
+   "y": -965.33,
+   "w": 60,
+   "h": 24.67
+  },
+  "É dentes": {
+   "arq": "boca-e-dentes.png",
+   "x": -33.33,
+   "y": -972,
+   "w": 70.67,
+   "h": 39.33
+  },
+  "I/S dentes": {
+   "arq": "boca-i-s-dentes.png",
+   "x": -32,
+   "y": -966,
+   "w": 67.33,
+   "h": 27.33
+  },
+  "Sorriso": {
+   "arq": "boca-sorriso.png",
+   "x": -31.33,
+   "y": -966,
+   "w": 66,
+   "h": 25.33
+  },
+  "Sorriso de canto": {
+   "arq": "boca-sorriso-de-canto.png",
+   "x": -25.33,
+   "y": -968,
+   "w": 58,
+   "h": 25.33
+  },
+  "Sorrisão": {
+   "arq": "boca-sorrisao.png",
+   "x": -33.33,
+   "y": -982.67,
+   "w": 70.67,
+   "h": 54.67
+  },
+  "Surpresa": {
+   "arq": "boca-surpresa.png",
+   "x": -11.33,
+   "y": -964.67,
+   "w": 26,
+   "h": 27.33
+  },
+  "Brava": {
+   "arq": "boca-brava.png",
+   "x": -26,
+   "y": -960,
+   "w": 55.33,
+   "h": 18.67
+  },
+  "Triste": {
+   "arq": "boca-triste.png",
+   "x": -24.67,
+   "y": -959.33,
+   "w": 52.67,
+   "h": 18.67
+  }
+ },
+ "pescoco": {
+  "x": 0,
+  "y": -900
+ },
+ "giros": {
+  "Inclina leve": {
+   "g": 4,
+   "x": 0,
+   "y": -900
+  },
+  "Inclina leve (outro lado)": {
+   "g": -4,
+   "x": 0,
+   "y": -900
+  }
+ }
+}

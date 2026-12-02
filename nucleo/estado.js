@@ -1,0 +1,39 @@
+// O QUE APARECE num instante t. Função pura: prévia, exportação e testes usam a MESMA conta.
+const ultimo = (l, t) => { let r = null; for (const x of l) if (x.t <= t + 1e-6 && (!r || x.t >= r.t)) r = x; return r; };
+const desacelera = u => 1 - (1 - u) ** 3;
+const acaso = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const RAJADA = 5 / 30; // a pose nova assenta em 5 quadros
+
+/** Piscada irregular, a cada 3 a 5 s. 0 = aberto, 1 = meio, 2 = fechado. */
+export function piscada(t, semente = 0) {
+  for (let ini = 0, k = 0; ;) {
+    const prox = ini + 3 + 2 * acaso(k++ + semente * 17);
+    if (prox > t) return 0;
+    const d = t - prox;
+    if (d < 4 / 24) return d < 1 / 24 || d >= 3 / 24 ? 1 : 2;
+    ini = prox;
+  }
+}
+
+export function estado(proj, personagens, t) {
+  const dono = x => x.quem ?? proj.elenco[0].id, cam = ultimo(proj.camera, t), leg = proj.legendas.findLast(l => l.t <= t + 1e-6 && t < l.fim);
+  const elenco = proj.elenco.map((e, i) => {
+    const P = personagens[e.personagem], ev = ultimo(proj.poses.filter(x => dono(x) === e.id), t), bocaEv = ultimo(proj.bocas.filter(x => dono(x) === e.id), t);
+    const poseId = ev && P.poses[ev.pose] ? ev.pose : P.padrao, pose = P.poses[poseId];
+    let olhos = ev?.olhos || pose.olhos || 'aberto';
+    if (proj.opcoes.piscar && olhos === 'aberto') { const z = piscada(t, i + 1); if (z) olhos = z === 1 ? 'meio' : 'fechado'; }
+    const forma = bocaEv?.forma || 'fechada', u = ev && ev.t > 0 ? desacelera(Math.min(1, (t - ev.t) / RAJADA)) : 1;
+    let sx = 1, sy = 1;
+    if (proj.opcoes.quique) { sy = 1 - .045 * (1 - u); sx = 1 + .03 * (1 - u); }
+    if (proj.opcoes.respirar) sy *= 1 + .003 * Math.sin(t * Math.PI * 2 / 3);
+    return {
+      id: e.id, personagem: e.personagem, x: e.x, y: e.y, escala: e.escala, pose: poseId, olhos,
+      sobrancelhas: ev?.sobrancelhas || pose.sobrancelhas || null,
+      boca: forma === 'fechada' ? pose.boca || 'fechada' : forma, sx, sy, giro: (pose.giro || 0) * u,
+    };
+  });
+  return {
+    t, fundo: proj.fundo, zoom: cam?.zoom || 1, camX: cam?.x ?? null, camY: cam?.y ?? null, elenco,
+    legenda: leg ? { texto: leg.texto, dt: t - leg.t, quem: dono(leg) } : null,
+  };
+}

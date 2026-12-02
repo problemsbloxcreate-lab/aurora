@@ -1,0 +1,1 @@
+{ "name": "programa-novo", "private": true, "type": "module", "scripts": { "test": "node --test \"testes/*.test.mjs\"", "abrir": "node ferramentas/servidor.mjs" } }

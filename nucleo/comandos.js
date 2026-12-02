@@ -1,0 +1,77 @@
+// COMANDOS: a única forma de mudar um projeto. A tela, a IA (ferramentas/ia.mjs) e os testes usam estes mesmos comandos.
+import { conferir, copia, id } from './projeto.js';
+import * as Voz from './voz.js';
+const ordena = l => l.sort((a, b) => a.t - b.t);
+const acha = (p, lista, i) => { const x = p[lista].find(y => y.id === i); if (!x) throw Error(`não achei ${i} em ${lista}`); return x; };
+const tira = (p, lista, i) => { acha(p, lista, i); p[lista] = p[lista].filter(x => x.id !== i); };
+const dono = (p, x) => x.quem ?? p.elenco[0].id;
+const primeiro = p => p.elenco[0].id;
+const confereRosto = (p, quem, a, ctx) => {
+  const P = ctx?.personagens?.[acha(p, 'elenco', quem).personagem]; if (!P) return;
+  if (a.pose && !Object.hasOwn(P.poses, a.pose)) throw Error(`pose desconhecida: ${a.pose}`);
+  if (a.olhos && !Object.hasOwn(P.olhos, a.olhos)) throw Error(`olhos desconhecidos: ${a.olhos}`);
+};
+
+export const COMANDOS = {
+  renomear: { ajuda: 'nome', faz(p, { nome }) { p.nome = String(nome ?? '').trim().slice(0, 120) || 'Sem nome'; } },
+  opcao: { ajuda: 'chave (quique, piscar, respirar), valor', faz(p, { chave, valor }) { if (!Object.hasOwn(p.opcoes, chave)) throw Error('opção desconhecida'); p.opcoes[chave] = !!valor; } },
+  fundo: { ajuda: 'cor1, cor2', faz(p, a) { for (const k of ['cor1', 'cor2']) if (a[k]) { if (!/^#[0-9a-f]{6}$/i.test(a[k])) throw Error('cor inválida'); p.fundo[k] = a[k]; } } },
+  personagem: { ajuda: 'quem?, x?, y?, escala?', faz(p, { quem = primeiro(p), ...a }) { const e = acha(p, 'elenco', quem); for (const k of ['x', 'y', 'escala']) if (a[k] != null) e[k] = +a[k]; } },
+
+  audio: { ajuda: 'arquivo, nome?, duracao, inicio?, quem?', faz(p, a) { p.audios.push({ id: id('a'), arquivo: a.arquivo, nome: a.nome || 'Voz', inicio: a.inicio || 0, duracao: a.duracao, quem: a.quem || primeiro(p) }); } },
+  tirarAudio: { ajuda: 'id', faz(p, a) { tira(p, 'audios', a.id); } },
+
+  pose: { ajuda: 't, pose, quem?, olhos?', faz(p, { t, pose, olhos, quem = primeiro(p) }, ctx) {
+    confereRosto(p, quem, { pose, olhos }, ctx);
+    p.poses = p.poses.filter(x => dono(p, x) !== quem || Math.abs(x.t - t) >= .02); // no mesmo instante, a nova troca a antiga
+    p.poses.push({ id: id('s'), quem, t, pose, ...(olhos ? { olhos } : {}) }); ordena(p.poses);
+  } },
+  mudarPose: { ajuda: 'id, pose?, t?, olhos? (vazio = o da pose)', faz(p, { id: i, ...a }, ctx) {
+    const x = acha(p, 'poses', i); confereRosto(p, dono(p, x), a, ctx);
+    for (const k of ['pose', 't', 'olhos']) if (a[k] !== undefined) x[k] = a[k];
+    if (!x.olhos) delete x.olhos; ordena(p.poses);
+  } },
+  tirarPose: { ajuda: 'id', faz(p, a) { tira(p, 'poses', a.id); } },
+
+  corte: { ajuda: 't, zoom, x?, y?', faz(p, { t, zoom, x, y }) {
+    p.camera = p.camera.filter(c => Math.abs(c.t - t) > .02);
+    p.camera.push({ id: id('c'), t, zoom, ...(x != null ? { x } : {}), ...(y != null ? { y } : {}) }); ordena(p.camera);
+  } },
+  mudarCorte: { ajuda: 'id, t?, zoom?', faz(p, { id: i, ...a }) { const x = acha(p, 'camera', i); for (const k of ['t', 'zoom']) if (a[k] !== undefined) x[k] = a[k]; ordena(p.camera); } },
+  tirarCorte: { ajuda: 'id', faz(p, a) { tira(p, 'camera', a.id); } },
+
+  legenda: { ajuda: 't, fim, texto, quem?', faz(p, { t, fim, texto, quem }) { p.legendas.push({ id: id('l'), t, fim, texto: String(texto), ...(quem ? { quem } : {}) }); ordena(p.legendas); } },
+  mudarLegenda: { ajuda: 'id, texto?, t?, fim?', faz(p, { id: i, ...a }) { const x = acha(p, 'legendas', i); for (const k of ['texto', 't', 'fim']) if (a[k] !== undefined) x[k] = a[k]; ordena(p.legendas); } },
+  tirarLegenda: { ajuda: 'id', faz(p, a) { tira(p, 'legendas', a.id); } },
+
+  montarPelaVoz: { ajuda: 'audio (id), semente?, texto? (refaz poses, bocas e cortes; precisa do som)', faz(p, { audio, semente = 1, texto }, ctx) {
+    const a = acha(p, 'audios', audio), som = ctx?.sons?.[a.arquivo]; if (!som) throw Error('som não carregado');
+    const m = Voz.medir(som.amostras, som.taxa), q = a.quem, P = ctx.personagens[acha(p, 'elenco', q).personagem];
+    const mom = Voz.momentos(m); if (!mom.length) throw Error('não ouvi voz neste áudio');
+    const fim = Voz.frases(m).at(-1).fim, poses = Object.entries(P.poses).map(([id, x]) => ({ id, ...x }));
+    const anda = t => +(t + a.inicio).toFixed(4), outros = l => l.filter(x => dono(p, x) !== q), poe = l => l.map(x => ({ id: id('v'), quem: q, ...x, t: anda(x.t) }));
+    const cam = Voz.cortes(mom);
+    p.poses = ordena([...outros(p.poses), ...poe(Voz.escolherPoses(mom, poses, fim, { semente, calma: P.padrao, camera: cam }))]);
+    p.bocas = ordena([...outros(p.bocas), ...poe(Voz.bocas(m))]);
+    p.camera = cam.map(x => ({ id: id('c'), ...x, t: x.t ? anda(x.t) : 0 }));
+    if (texto) p.legendas = Voz.legendar(texto, m).map(x => ({ id: id('l'), quem: q, texto: x.texto, t: anda(x.t), fim: anda(x.fim) }));
+  } },
+};
+
+/** Aplica um comando numa CÓPIA e devolve o projeto novo. Se ficar inválido, dá erro e nada muda. */
+export function aplicar(projeto, nome, args = {}, ctx = {}) {
+  if (!Object.hasOwn(COMANDOS, nome)) throw Error(`comando desconhecido: ${nome}`);
+  const p = copia(projeto); COMANDOS[nome].faz(p, args, ctx);
+  p.mudadoEm = Date.now(); if (ctx.autor) p.mudadoPor = ctx.autor;
+  const e = conferir(p); if (e.length) throw Error(e.join('; '));
+  return p;
+}
+
+/** Projeto aberto, com desfazer e refazer. */
+export class Sessao {
+  constructor(p, ctx = {}) { this.p = p; this.ctx = ctx; this.atras = []; this.frente = []; this.ouvir = new Set(); }
+  faz(nome, args) { const n = aplicar(this.p, nome, args, this.ctx); this.atras.push(this.p); if (this.atras.length > 100) this.atras.shift(); this.frente = []; this.p = n; this.avisa(nome); return n; }
+  desfaz() { if (!this.atras.length) return false; this.frente.push(this.p); this.p = this.atras.pop(); this.avisa('desfazer'); return true; }
+  refaz() { if (!this.frente.length) return false; this.atras.push(this.p); this.p = this.frente.pop(); this.avisa('refazer'); return true; }
+  avisa(q) { for (const f of this.ouvir) f(q); }
+}

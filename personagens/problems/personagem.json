@@ -1,0 +1,512 @@
+{
+ "formato": "personagem",
+ "versao": 1,
+ "id": "problems",
+ "nome": "Problems",
+ "cor": "#3fb7ff",
+ "teste": true,
+ "altura": 1337,
+ "pescoco": {
+  "x": 0,
+  "y": -900
+ },
+ "padrao": "neutra",
+ "ordem": [
+  "capa",
+  "pernas",
+  "bracoE.tras",
+  "bracoD.tras",
+  "cachecolTras",
+  "cabeca",
+  "olhos",
+  "sobrancelhas",
+  "boca",
+  "corpo",
+  "bracoD.frente",
+  "bracoE.frente",
+  "cachecol"
+ ],
+ "giraComCabeca": [
+  "cabeca",
+  "olhos",
+  "sobrancelhas",
+  "boca"
+ ],
+ "pecas": {
+  "capa": {
+   "arq": "capa.png",
+   "x": 135.33,
+   "y": -885.33,
+   "w": 269.33,
+   "h": 563.33
+  },
+  "pernas": {
+   "arq": "pernas.png",
+   "x": -226.67,
+   "y": -553.33,
+   "w": 455.33,
+   "h": 556
+  },
+  "cachecolTras": {
+   "arq": "cachecol-tras.png",
+   "x": -104,
+   "y": -947.33,
+   "w": 210.67,
+   "h": 50.67
+  },
+  "cabeca": {
+   "arq": "cabeca.png",
+   "x": -241.33,
+   "y": -1337.33,
+   "w": 468.67,
+   "h": 527.33
+  },
+  "corpo": {
+   "arq": "corpo.png",
+   "x": -136.67,
+   "y": -944.67,
+   "w": 275.33,
+   "h": 454
+  },
+  "cachecol": {
+   "arq": "cachecol.png",
+   "x": -136.67,
+   "y": -944.67,
+   "w": 275.33,
+   "h": 164
+  }
+ },
+ "bracoD": {
+  "solto": {
+   "doc": 13,
+   "tras": {
+    "arq": "braco-direito-parado-tras.png",
+    "x": -205.33,
+    "y": -899.33,
+    "w": 170,
+    "h": 243.33
+   },
+   "frente": {
+    "arq": "braco-direito-parado-frente.png",
+    "x": -224.67,
+    "y": -724.67,
+    "w": 130,
+    "h": 314
+   }
+  },
+  "cintura": {
+   "doc": 14,
+   "tras": null,
+   "frente": {
+    "arq": "braco-direito-mao-na-cintura-frente.png",
+    "x": -252.67,
+    "y": -908,
+    "w": 217.33,
+    "h": 423.33
+   }
+  },
+  "explica": {
+   "doc": 15,
+   "tras": {
+    "arq": "braco-direito-explicando-tras.png",
+    "x": -231.33,
+    "y": -907.33,
+    "w": 196,
+    "h": 239.33
+   },
+   "frente": {
+    "arq": "braco-direito-explicando-frente.png",
+    "x": -457.33,
+    "y": -823.33,
+    "w": 320.67,
+    "h": 179.33
+   }
+  },
+  "um": {
+   "doc": 16,
+   "tras": {
+    "arq": "braco-direito-contar-um-tras.png",
+    "x": -244.67,
+    "y": -908.67,
+    "w": 209.33,
+    "h": 221.33
+   },
+   "frente": {
+    "arq": "braco-direito-contar-um-frente.png",
+    "x": -326,
+    "y": -986.67,
+    "w": 173.33,
+    "h": 316
+   }
+  },
+  "aponta": {
+   "doc": 17,
+   "tras": null,
+   "frente": {
+    "arq": "braco-direito-apontar-frente.png",
+    "x": -504.67,
+    "y": -941.33,
+    "w": 494.67,
+    "h": 156.67
+   }
+  },
+  "acena": {
+   "doc": 19,
+   "tras": null,
+   "frente": {
+    "arq": "braco-direito-acenar-frente.png",
+    "x": -362,
+    "y": -1158,
+    "w": 359.33,
+    "h": 373.33
+   }
+  },
+  "alto": {
+   "doc": 29,
+   "tras": null,
+   "frente": {
+    "arq": "braco-direito-comemorar-frente.png",
+    "x": -336.67,
+    "y": -1158,
+    "w": 337.33,
+    "h": 373.33
+   }
+  }
+ },
+ "bracoE": {
+  "solto": {
+   "doc": 13,
+   "tras": {
+    "arq": "braco-esquerdo-parado-tras.png",
+    "x": 35.33,
+    "y": -878,
+    "w": 163.33,
+    "h": 228.67
+   },
+   "frente": {
+    "arq": "braco-esquerdo-parado-frente.png",
+    "x": 97.33,
+    "y": -714,
+    "w": 131.33,
+    "h": 307.33
+   }
+  },
+  "cintura": {
+   "doc": 14,
+   "tras": null,
+   "frente": {
+    "arq": "braco-esquerdo-mao-na-cintura-frente.png",
+    "x": 35.33,
+    "y": -900,
+    "w": 230.67,
+    "h": 404
+   }
+  },
+  "explica": {
+   "doc": 15,
+   "tras": {
+    "arq": "braco-esquerdo-explicando-tras.png",
+    "x": 35.33,
+    "y": -894.67,
+    "w": 195.33,
+    "h": 232.67
+   },
+   "frente": {
+    "arq": "braco-esquerdo-explicando-frente.png",
+    "x": 141.33,
+    "y": -808.67,
+    "w": 319.33,
+    "h": 170
+   }
+  },
+  "aponta": {
+   "doc": 17,
+   "tras": null,
+   "frente": {
+    "arq": "braco-esquerdo-apontar-frente.png",
+    "x": 33.33,
+    "y": -945.33,
+    "w": 481.33,
+    "h": 160.67
+   }
+  },
+  "acena": {
+   "doc": 19,
+   "tras": null,
+   "frente": {
+    "arq": "braco-esquerdo-acenar-frente.png",
+    "x": 22.67,
+    "y": -1157.33,
+    "w": 344,
+    "h": 372.67
+   }
+  },
+  "alto": {
+   "doc": 29,
+   "tras": null,
+   "frente": {
+    "arq": "braco-esquerdo-comemorar-frente.png",
+    "x": 16.67,
+    "y": -1162,
+    "w": 325.33,
+    "h": 377.33
+   }
+  }
+ },
+ "olhos": {
+  "aberto": {
+   "arq": "olhos-aberto.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "meio": {
+   "arq": "olhos-meio-fechado.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "fechado": {
+   "arq": "olhos-fechado.png",
+   "x": -85.33,
+   "y": -1034.67,
+   "w": 164,
+   "h": 23.33
+  },
+  "feliz": {
+   "arq": "olhos-feliz.png",
+   "x": -83.33,
+   "y": -1044.67,
+   "w": 160,
+   "h": 33.33
+  },
+  "susto": {
+   "arq": "olhos-surpreso.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "bravo": {
+   "arq": "olhos-bravo.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "triste": {
+   "arq": "olhos-triste.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "deboche": {
+   "arq": "olhos-deboche.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "cansado": {
+   "arq": "olhos-cansado.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "marejado": {
+   "arq": "olhos-marejado.png",
+   "x": -95.33,
+   "y": -1077.33,
+   "w": 184,
+   "h": 98.67
+  },
+  "esquerda": {
+   "arq": "olhos-olhando-p-esquerda.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "direita": {
+   "arq": "olhos-olhando-p-direita.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  },
+  "cima": {
+   "arq": "olhos-olhando-p-cima.png",
+   "x": -94.67,
+   "y": -1077.33,
+   "w": 182,
+   "h": 98.67
+  }
+ },
+ "sobrancelhas": {},
+ "boca": {
+  "fechada": {
+   "arq": "boca-neutra.png",
+   "x": -23.33,
+   "y": -956.67,
+   "w": 50,
+   "h": 8.67
+  },
+  "mbp": {
+   "arq": "boca-m-b-p.png",
+   "x": -25.33,
+   "y": -961.33,
+   "w": 54.67,
+   "h": 18
+  },
+  "pouco": {
+   "arq": "boca-a-media.png",
+   "x": -25.33,
+   "y": -971.33,
+   "w": 55.33,
+   "h": 37.33
+  },
+  "aberta": {
+   "arq": "boca-a.png",
+   "x": -25.33,
+   "y": -978.67,
+   "w": 54.67,
+   "h": 57.33
+  },
+  "grande": {
+   "arq": "boca-a-grande.png",
+   "x": -32,
+   "y": -984.67,
+   "w": 68,
+   "h": 63.33
+  },
+  "redonda": {
+   "arq": "boca-o.png",
+   "x": -18.67,
+   "y": -976,
+   "w": 40.67,
+   "h": 48.67
+  },
+  "dentes": {
+   "arq": "boca-i-s-dentes.png",
+   "x": -32,
+   "y": -966,
+   "w": 67.33,
+   "h": 27.33
+  },
+  "sorriso": {
+   "arq": "boca-sorriso.png",
+   "x": -31.33,
+   "y": -966,
+   "w": 66,
+   "h": 25.33
+  },
+  "canto": {
+   "arq": "boca-sorriso-de-canto.png",
+   "x": -25.33,
+   "y": -968,
+   "w": 58,
+   "h": 25.33
+  },
+  "sorrisao": {
+   "arq": "boca-sorrisao.png",
+   "x": -33.33,
+   "y": -982.67,
+   "w": 70.67,
+   "h": 54.67
+  },
+  "triste": {
+   "arq": "boca-triste.png",
+   "x": -24.67,
+   "y": -959.33,
+   "w": 52.67,
+   "h": 18.67
+  },
+  "brava": {
+   "arq": "boca-brava.png",
+   "x": -26,
+   "y": -960,
+   "w": 55.33,
+   "h": 18.67
+  },
+  "surpresa": {
+   "arq": "boca-surpresa.png",
+   "x": -11.33,
+   "y": -964.67,
+   "w": 26,
+   "h": 27.33
+  }
+ },
+ "poses": {
+  "neutra": {
+   "nome": "Neutra",
+   "bracoD": "solto",
+   "bracoE": "solto",
+   "uso": "calma",
+   "lado": ""
+  },
+  "explicaD": {
+   "larga": true,
+   "nome": "Explica (direita)",
+   "bracoD": "explica",
+   "bracoE": "solto",
+   "giro": 4,
+   "uso": "fala",
+   "lado": "D"
+  },
+  "explicaE": {
+   "larga": true,
+   "nome": "Explica (esquerda)",
+   "bracoD": "solto",
+   "bracoE": "explica",
+   "giro": -4,
+   "uso": "fala",
+   "lado": "E"
+  },
+  "um": {
+   "nome": "Conta um",
+   "bracoD": "um",
+   "bracoE": "solto",
+   "boca": "canto",
+   "uso": "fala",
+   "lado": "D"
+  },
+  "cintura": {
+   "nome": "Mãos na cintura",
+   "bracoD": "cintura",
+   "bracoE": "cintura",
+   "uso": "fala",
+   "lado": "2"
+  },
+  "acena": {
+   "nome": "Acena",
+   "bracoD": "acena",
+   "bracoE": "solto",
+   "giro": -4,
+   "olhos": "feliz",
+   "boca": "sorrisao",
+   "uso": "manual",
+   "lado": "D"
+  },
+  "comemora": {
+   "nome": "Comemora",
+   "bracoD": "alto",
+   "bracoE": "alto",
+   "olhos": "feliz",
+   "boca": "sorrisao",
+   "uso": "forte",
+   "lado": "2"
+  },
+  "aponta": {
+   "larga": true,
+   "nome": "Aponta",
+   "bracoD": "aponta",
+   "bracoE": "solto",
+   "uso": "fala",
+   "lado": "D"
+  }
+ }
+}

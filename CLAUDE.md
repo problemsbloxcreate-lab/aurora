@@ -1,0 +1,19 @@
+# Programa novo (animação PNGTuber do Estúdio Problems)
+Feito do zero; não copie nada do Animador (LEGACY). Só neste computador: sem remoto e sem publicar até a dona pedir.
+
+## Mapa
+- `nomes.js`: todos os nomes, provisórios. Nenhum outro arquivo escreve o nome do programa.
+- `nucleo/`: miolo sem tela (navegador e Node). `projeto` (formato e conferência), `comandos` (única porta de mudança), `voz` (som vira pose, boca e corte), `estado` (o que aparece no tempo t).
+- `tela/`: `app` (liga tudo), `desenho` (um quadro), `exportar` + `mp4` (vídeo), `guarda` (salvar; a nuvem troca só este arquivo).
+- `personagens/<id>/personagem.json`: camadas, poses, olhos e bocas.
+- `ferramentas/`: `servidor` (abrir), `ia` (comandos sem tela), `personagem-problems` (refaz o personagem.json).
+- `docs/FORMATO.md`: formato do projeto e do personagem. `saida/`: descartável, fora do git.
+
+## Usar
+`npm test` · `npm run abrir` (http://127.0.0.1:8935) · `node ferramentas/ia.mjs ajuda`. No navegador, o console tem `PN`.
+
+## Regras
+- Nenhuma dependência sem um motivo forte. Regra de animação mora em `nucleo/`, com teste.
+- Mudança de projeto só por comando (vale desfazer e conferência). `estado()` depende só do projeto e do tempo: prévia e vídeo saem iguais.
+- Mudou o formato: suba `VERSAO`, escreva a conversão e atualize o FORMATO.md.
+- Os desenhos do Problems (frente) são só para teste; os definitivos vêm da equipe, em três-quartos.

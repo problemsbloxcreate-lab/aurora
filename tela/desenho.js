@@ -1,0 +1,62 @@
+// DESENHA um estado (nucleo/estado.js) num canvas. Prévia e vídeo final usam esta mesma função.
+const RAIZ = new URL('../personagens/', import.meta.url);
+
+export async function carregarPersonagem(id) {
+  const P = await (await fetch(new URL(`${id}/personagem.json`, RAIZ))).json(), arqs = new Set();
+  (function ver(o) { if (o && typeof o === 'object') { if (o.arq) arqs.add(o.arq); Object.values(o).forEach(ver); } })(P);
+  const imgs = {};
+  await Promise.all([...arqs].map(async a => {
+    const r = await fetch(new URL(`${id}/${a}`, RAIZ)); if (!r.ok) throw Error('imagem que falta: ' + a);
+    imgs[a] = await createImageBitmap(await r.blob());
+  }));
+  Object.defineProperty(P, 'imgs', { value: imgs }); // fora do JSON
+  return P;
+}
+
+const peca = (P, e, nome) => {
+  const pose = P.poses[e.pose];
+  if (nome === 'olhos') return P.olhos[e.olhos];
+  if (nome === 'boca') return P.boca[e.boca] || P.boca.fechada;
+  if (nome === 'sobrancelhas') return e.sobrancelhas && P.sobrancelhas[e.sobrancelhas];
+  const [b, parte] = nome.split('.');
+  return parte ? P[b][e[b] || pose[b]]?.[parte] : P.pecas[nome];
+};
+
+/** Personagem com o ponto do chão em (0, 0). */
+export function personagem(x, P, e) {
+  x.save(); x.scale(e.escala * e.sx, e.escala * e.sy);
+  for (const nome of P.ordem) {
+    const p = peca(P, e, nome); if (!p) continue;
+    const gira = e.giro && P.giraComCabeca.includes(nome);
+    if (gira) { x.save(); x.translate(P.pescoco.x, P.pescoco.y); x.rotate(e.giro * Math.PI / 180); x.translate(-P.pescoco.x, -P.pescoco.y); }
+    x.drawImage(P.imgs[p.arq], p.x, p.y, p.w, p.h);
+    if (gira) x.restore();
+  }
+  x.restore();
+}
+
+function legenda(x, proj, P, l) {
+  const W = proj.largura, tam = Math.round(W * .074), larg = W * .8, linhas = []; let at = '';
+  x.save(); x.font = `800 ${tam}px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif`;
+  for (const p of l.texto.split(' ')) { const n = at ? at + ' ' + p : p; if (at && x.measureText(n).width > larg) { linhas.push(at); at = p; } else at = n; }
+  linhas.push(at);
+  const pop = l.dt < .1 ? .86 + 1.4 * l.dt : 1; // entra com um pulinho de 3 quadros
+  x.translate(W / 2, proj.altura * .14); x.scale(pop, pop); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  linhas.forEach((t, i) => { const y = (i - (linhas.length - 1) / 2) * tam * 1.12; x.lineWidth = tam * .24; x.strokeStyle = '#0b1b2e'; x.strokeText(t, 0, y); x.fillStyle = '#fff'; x.fillText(t, 0, y); });
+  x.restore();
+}
+
+/** Quadro inteiro. O canvas pode ter qualquer tamanho com a mesma proporção. */
+export function quadro(x, proj, personagens, s) {
+  const W = proj.largura, H = proj.altura, k = x.canvas.width / W;
+  x.setTransform(k, 0, 0, k, 0, 0); x.globalAlpha = 1; x.imageSmoothingQuality = 'high';
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, s.fundo.cor1); g.addColorStop(1, s.fundo.cor2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.save();
+  if (s.zoom !== 1 || s.camX != null) { // a mesma câmera aproxima no rosto de quem fala
+    const e = s.elenco[0], P = personagens[e.personagem], fx = s.camX ?? e.x, fy = s.camY ?? e.y - P.altura * .74 * e.escala;
+    x.translate(fx, fy + (s.zoom - 1) * H * .13); x.scale(s.zoom, s.zoom); x.translate(-fx, -fy);
+  }
+  for (const e of s.elenco) { x.save(); x.translate(e.x, e.y); personagem(x, personagens[e.personagem], e); x.restore(); }
+  x.restore();
+  if (s.legenda) legenda(x, proj, personagens[s.elenco.find(e => e.id === s.legenda.quem)?.personagem], s.legenda);
+}
