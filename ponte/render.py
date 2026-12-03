@@ -7,12 +7,16 @@ def ouve():  # "pausa" = para depois deste quadro; ponte fechada = sai já
         b = os.read(0, 64)
         if not b: os._exit(9)
         if b'pausa' in b: parar.set()
+op = json.load(open(os.path.join(pasta, 'opcoes.json'), encoding='utf8')) if os.path.exists(os.path.join(pasta, 'opcoes.json')) else {}
 threading.Thread(target=ouve, daemon=True).start()
 c = bpy.context.scene; r = c.render; i = r.image_settings
 if hasattr(i, 'media_type'): i.media_type = 'IMAGE'
 i.file_format = 'PNG'; r.use_overwrite = True; r.use_placeholder = False
+if op.get('camera'):
+    for m in c.timeline_markers: m.camera = None  # a câmera escolhida vale no render todo
+    c.camera = c.objects.get(op['camera'])
 if not c.camera: diz(erro='Este cenário não tem câmera.'); os._exit(3)
-todos = list(range(c.frame_start, c.frame_end + 1, c.frame_step)); nome = lambda q: os.path.join(pasta, '%04d.png' % q)
+todos = list(range(op.get('inicio', c.frame_start), op.get('fim', c.frame_end) + 1, c.frame_step)); nome = lambda q: os.path.join(pasta, '%04d.png' % q)
 diz(total=len(todos), prontos=[q for q in todos if os.path.exists(nome(q))])
 for q in todos:
     if os.path.exists(nome(q)): continue

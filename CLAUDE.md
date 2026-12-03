@@ -5,7 +5,7 @@ Feito do zero; não copie nada do Animador (LEGACY). Só neste computador: sem r
 - `nomes.js`: todos os nomes, provisórios. Nenhum outro arquivo escreve o nome do programa.
 - `nucleo/`: miolo sem tela (navegador e Node). `projeto` (formato e conferência), `comandos` (única porta de mudança), `voz` (som vira pose, boca e corte), `estado` (o que aparece no tempo t), `psd` + `compor` + `organizar` (PSD ou PNG vira personagem), `zip`.
 - `tela/`: `app` (liga tudo), `desenho` (um quadro), `exportar` + `mp4` (vídeo), `poses` (aba de poses), `importar` (PSD e PNG), `guarda` (salvar; a nuvem troca só este arquivo).
-- `ponte/`: liga o navegador ao Blender do computador, porta 8936 (`npm run ponte`). `achar` (quais Blenders há), `trabalho` + `render.py` (render quadro a quadro, pausa e retomada), `ponte` (atende a tela). `tela/cenarios` mostra tudo.
+- `ponte/`: liga o navegador ao Blender do computador, porta 8936 (`npm run ponte`). `achar` (quais Blenders há), `trabalho` + `render.py` (render quadro a quadro, pausa e retomada), `cena.py` (traz uma cópia e lê câmeras e quadros; nunca salva o original), `ponte` (atende a tela). `tela/cenarios` mostra tudo.
 - `personagens/<id>/personagem.json`: camadas, poses, olhos e bocas.
 - `ferramentas/`: `servidor` (abrir), `ia` (comandos sem tela), `personagem-problems` (refaz o personagem.json).
 - `docs/FORMATO.md`: formato do projeto e do personagem. `saida/`: descartável, fora do git.

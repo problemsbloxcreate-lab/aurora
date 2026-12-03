@@ -4,6 +4,13 @@ const PY = path.join(path.dirname(fileURLToPath(import.meta.url)), 'render.py');
 export const lerLinha = l => { if (!l.startsWith('@PN ')) return null; try { return JSON.parse(l.slice(4)); } catch { return null; } };
 /** Segundos que faltam, pela média dos quadros desta rodada. */
 export const falta = (tempos, restam) => tempos.length ? tempos.reduce((a, b) => a + b, 0) / tempos.length * restam : null;
+/** Confere o que a tela pediu contra o que o cenário tem. */
+export function opcoes(o = {}, info) {
+  const r = {}, n = v => Number.isInteger(v) && Math.abs(v) <= 1048574;
+  if (o.camera) { if (!info?.cameras.includes(o.camera)) throw Error('Essa câmera não existe mais neste cenário.'); r.camera = o.camera; }
+  if (o.inicio != null || o.fim != null) { if (!n(o.inicio) || !n(o.fim) || o.inicio > o.fim) throw Error('Confira os quadros: o primeiro não pode passar do último.'); r.inicio = o.inicio; r.fim = o.fim; }
+  return r;
+}
 export const ATIVOS = ['abrindo', 'rodando', 'pausando'];
 
 export class Trabalho {

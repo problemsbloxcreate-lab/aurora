@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import http from 'node:http';
-import { pastasSteam, versaoDe, origemDe, qual, conferir } from '../ponte/achar.mjs'; import { lerLinha, falta, Trabalho } from '../ponte/trabalho.mjs'; import { frase, tempo } from '../tela/cenarios.js';
+import { pastasSteam, versaoDe, origemDe, qual, conferir } from '../ponte/achar.mjs'; import { lerLinha, falta, opcoes, Trabalho } from '../ponte/trabalho.mjs'; import { frase, tempo, quantos } from '../tela/cenarios.js';
 test('acha as pastas da Steam, a versão e a origem', () => {
   assert.deepEqual(pastasSteam('"0" { "path"  "C:\\\\Steam" } "1" { "path" "D:\\\\Jogos" }'), ['C:\\Steam', 'D:\\Jogos']);
   assert.equal(versaoDe('Blender 5.3.0\n\tbuild'), '5.3.0'); assert.equal(versaoDe('outro'), null); assert.equal(origemDe('C:\\x\\steamapps\\common\\Blender\\blender.exe'), 'Steam');
@@ -27,4 +27,9 @@ test('a ponte recusa outra página, outro endereço e pedido sem id válido', as
     const j = { ...o, 'content-type': 'application/json' }; assert.equal(await vai(j, 'POST', '/fazer/abrir', '{"id":"..\\\\x"}'), 404); assert.equal(await vai(j, 'POST', '/fazer/constructor', '{}'), 404);
     assert.equal(await vai(j, 'POST', '/fazer/escolher', '{"exe":"C:\\\\Windows\\\\notepad.exe"}'), 400);
   } finally { f.kill(); await new Promise(r => f.once('close', r)); fs.rmSync(p, { recursive: true }); }
+});
+test('câmera e quadros pedidos são conferidos', () => {
+  const i = { cameras: ['A', 'B'] }; assert.deepEqual(opcoes({ camera: 'B', inicio: -2, fim: 5 }, i), { camera: 'B', inicio: -2, fim: 5 }); assert.deepEqual(opcoes({}, i), {});
+  for (const r of [{ camera: 'C' }, { inicio: 5, fim: 1 }, { inicio: 1.5, fim: 3 }, { inicio: 1 }, { inicio: '1', fim: 2 }]) assert.throws(() => opcoes(r, i));
+  assert.equal(quantos(1, 10, 3), 4); assert.equal(quantos(3, 1), null); assert.equal(quantos(NaN, 3), null);
 });

@@ -30,8 +30,10 @@ export async function achar(extra = []) {
 /** O escolhido, se ainda existe; o único, se só há um; senão null (a tela pergunta). */
 export const qual = (lista, escolhido) => lista.find(b => escolhido && chaveDe(b.exe) === chaveDe(escolhido)) || (lista.length === 1 ? lista[0] : null);
 
-/** Janela do Windows para apontar o Blender: o navegador não pode ler o caminho de um arquivo. */
-export async function janelaLocal() {
-  const ps = "Add-Type -AssemblyName System.Windows.Forms;[Console]::OutputEncoding=[Text.Encoding]::UTF8;$f=New-Object Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;Opacity=0};$d=New-Object Windows.Forms.OpenFileDialog -Property @{Title='Onde fica o Blender?';Filter='Blender|blender.exe'};if($d.ShowDialog($f) -eq 'OK'){$d.FileName}";
+/** Janela do Windows para apontar um arquivo: o navegador não pode ler o caminho dele. */
+const janela = async (titulo, filtro) => {
+  const ps = "Add-Type -AssemblyName System.Windows.Forms;[Console]::OutputEncoding=[Text.Encoding]::UTF8;$f=New-Object Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;Opacity=0};$d=New-Object Windows.Forms.OpenFileDialog -Property @{Title='" + titulo + "';Filter='" + filtro + "'};if($d.ShowDialog($f) -eq 'OK'){$d.FileName}";
   return (await roda('powershell', ['-NoProfile', '-STA', '-Command', ps], 300000)).trim() || null;
-}
+};
+export const janelaLocal = () => janela('Onde fica o Blender?', 'Blender|blender.exe');
+export const janelaCena = () => janela('Escolha o arquivo do Blender', 'Arquivo do Blender|*.blend');
