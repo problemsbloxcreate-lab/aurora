@@ -8,6 +8,7 @@ import * as Poses from './poses.js';
 import { montar as montarImportado } from './importar.js';
 import { Guarda, nomePeloConteudo } from './guarda.js';
 import { exportar } from './exportar.js';
+import { ligarCenarios } from './cenarios.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, at = {}, ...f) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...f.filter(x => x != null)); return e; };
@@ -24,13 +25,15 @@ function janela(titulo, corpo, botoes) { const d = $('#janela'); d.classList.rem
 const fecha = () => $('#janela').close();
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 
+const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha });
+
 // ---------- abas ----------
 function ir(v) {
   if (['editor'].includes(v) && !S) { aviso('Abra ou crie um projeto primeiro.'); v = 'inicio'; }
   if (v !== 'editor') parar();
   aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); $$('#abas button').forEach(b => { b.classList.toggle('on', b.dataset.ir === v); b.setAttribute('aria-current', b.dataset.ir === v); });
   $('#proj').hidden = v === 'inicio' || !S; $('#exportar').hidden = v !== 'editor';
-  if (v === 'inicio') pintaLista(); if (v === 'poses') pintaPoses(); if (v === 'editor') Guarda.personagens().then(l => { listaPers = l.map(r => [r.id, r.nome]); pintaEditor(); });
+  if (v === 'inicio') pintaLista(); if (v === 'poses') pintaPoses(); if (v === 'cenarios') Cen.abre(); if (v === 'editor') Guarda.personagens().then(l => { listaPers = l.map(r => [r.id, r.nome]); pintaEditor(); });
 }
 
 // ---------- projetos ----------
