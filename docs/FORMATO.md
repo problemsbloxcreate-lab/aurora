@@ -7,7 +7,7 @@ JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir(
 | largura, altura, fps | 1080, 1920, 30 |
 | criadoPor/criadoEm, mudadoPor/mudadoEm | pessoa e hora (ms) |
 | versaoBase | versão da nuvem de onde este veio (etapa 3) |
-| opcoes | quique, piscar, respirar, bocaFala (falso por padrão: a boca só troca com a expressão) |
+| opcoes | quique, piscar (falso por padrão: PNGTuber normalmente não pisca), respirar, bocaFala (falso por padrão: a boca só troca com a expressão) |
 | fundo | cor1 (em cima), cor2 (embaixo) |
 | elenco[] | id, personagem, vista, x, y (chão, entre os pés), escala |
 | audios[] | id, arquivo, nome, inicio, duracao, quem (id do elenco) |
@@ -30,12 +30,16 @@ Unidade própria: pés em y = 0, para cima é negativo. Cada peça: `arq, x, y, 
 - `poses`: `nome, bracoD, bracoE, giro?, olhos?, boca?, uso, lado, larga?`. `uso`: calma (fim), fala (escolhida pela voz), forte (pico), manual. `larga`: braço aberto, não entra sozinha no close.
 
 - `expressoes`: `nome` e quais `olhos`, `boca`, `sobrancelhas`, `rosto` usar. `base`: o rosto de descanso. `pisca`: olhos da piscada.
+- `pupilas` (opcional): lista de peças; andam dentro do branco do olho atual conforme `olhar {x, y}` (de -1 a 1) e nunca saem dele.
 - `rosto`: rosto inteiro. `corpos` + `pose.corpo`: pose inteira num desenho só. `nomes`: nome mostrado de cada desenho.
 
 # PSD e PNG
 O original fica guardado e as peças são refeitas dele. `organizar()` decide o papel de cada camada: ajuste manual, depois nome, depois visível/escondida.
 - Grupos `Olhos`, `Boca`, `Sobrancelhas`, `Rosto`, `Braço direito`, `Braço esquerdo`, `Poses`: cada camada dentro é uma opção; a visível é a de descanso.
 - Grupo ou camada com nome terminado em `atrás`: parte de trás. O resto visível é parte fixa; solta e escondida fica fora. `Rascunho`, `Guia`, `Fundo`: fora.
+- Grupo `Pupilas` (ou `Pupils`, `Iris`): cada camada é uma pupila, separada dos olhos.
+- Peça movida no Camarim: fica em `mover` do registro (`{ grupo: {x, y} }`; grupo = `pecas.<nome>`, `bracoD`, `bracoE`, `olhos` (leva as pupilas), `boca`...) e vale de novo toda vez que o original é relido.
+- "Baixar PSD" grava o personagem organizado: um grupo por parte, uma camada por opção, com as peças movidas.
 - Emoção no nome (feliz, brava, triste, susto...) vira expressão, juntando olhos e boca iguais.
 - PNG solto ou pasta: mesmas regras pelo nome; sem nome conhecido é pose inteira. Folha com fundo transparente é separada.
 - A chave da pose vem do nome da camada: mudar o nome mostrado não mexe nos projetos.

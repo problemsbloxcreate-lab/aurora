@@ -15,6 +15,9 @@ export function piscada(t, semente = 0) {
   }
 }
 
+// a voz pede uma forma; se o desenho não tem, vale a mais parecida (ex.: PSD com 'meio-aberta' e 'o')
+const PARECIDA = { pouco: ['pouco', 'meio-aberta', 'meio', 'aberta'], aberta: ['aberta', 'meio-aberta'], grande: ['grande', 'aberta'], redonda: ['redonda', 'o', 'u', 'aberta'], dentes: ['dentes', 'e', 'pouco', 'meio-aberta', 'aberta'] };
+export const parecida = (bocas, f) => (PARECIDA[f] || [f]).find(n => bocas?.[n]) || null;
 export function estado(proj, personagens, t) {
   const dono = x => x.quem ?? proj.elenco[0].id, cam = ultimo(proj.camera, t), leg = proj.legendas.findLast(l => l.t <= t + 1e-6 && t < l.fim);
   const elenco = proj.elenco.map((e, i) => {
@@ -32,7 +35,7 @@ export function estado(proj, personagens, t) {
     return {
       id: e.id, personagem: e.personagem, x: e.x, y: e.y, escala: e.escala, pose: poseId, olhos,
       sobrancelhas: ev?.sobrancelhas || acha('sobrancelhas'), rosto: acha('rosto'),
-      boca: proj.opcoes.bocaFala && forma !== 'fechada' && P.boca[forma] ? forma : acha('boca'), sx, sy, giro: (pose.giro || 0) * u,
+      boca: proj.opcoes.bocaFala && forma !== 'fechada' && parecida(P.boca, forma) || acha('boca'), sx, sy, giro: (pose.giro || 0) * u,
     };
   });
   return {

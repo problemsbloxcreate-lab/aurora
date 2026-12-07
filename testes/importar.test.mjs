@@ -84,3 +84,20 @@ test('boca fica na expressão da cena; só mexe com a voz se ligar', async () =>
   p = aplicar(p, 'opcao', { chave: 'bocaFala', valor: true }, ctx); assert.equal(e(1).boca, 'feliz'); assert.throws(() => aplicar(p, 'expressao', { t: 0, expressao: 'xis' }, ctx)); assert.throws(() => aplicar(p, 'personagem', { personagem: 'zzz' }, ctx));
 });
 test('projeto da versão 1 abre na 2 com a boca parada', () => { const p = novoProjeto(); p.versao = 1; delete p.expressoes; delete p.opcoes.bocaFala; const n = converter(p); assert.deepEqual(conferir(n), []); assert.equal(n.opcoes.bocaFala, false); assert.equal(p.versao, 1); });
+test('PSD escrito pelo programa volta igual: nomes, grupos, escondidas e pixels', async () => {
+  const { escreverPsd } = await import('../nucleo/psd-escrever.js');
+  const px = (w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) d.set(f(i % w, Math.floor(i / w)), i * 4); return d; };
+  const listra = px(9, 5, (x) => x < 4 ? [255, 0, 0, 255] : [0, 0, 255, 128]);
+  const b = escreverPsd({ w: 30, h: 20, filhos: [{ nome: 'corpo', x: 1, y: 2, w: 9, h: 5, dados: listra }, { nome: 'Boca ção', grupo: true, filhos: [{ nome: 'fechada', x: 5, y: 6, w: 3, h: 2, dados: px(3, 2, () => [1, 2, 3, 255]) }, { nome: 'aberta', x: 5, y: 6, w: 3, h: 3, visivel: false, dados: px(3, 3, () => [9, 9, 9, 255]) }] }] });
+  const a = await lerPsd(b), [c, g] = a.filhos;
+  assert.deepEqual([a.w, a.h], [30, 20]); assert.equal(c.nome, 'corpo'); assert.deepEqual([c.x, c.y, c.w, c.h], [1, 2, 9, 5]); assert.deepEqual([...c.dados], [...listra]);
+  assert.equal(g.nome, 'Boca ção'); assert.deepEqual(g.filhos.map(f => [f.nome, f.visivel]), [['fechada', true], ['aberta', false]]);
+});
+test('pupilas viram peça própria, separadas dos olhos', async () => {
+  const P = organizar(await lerPsd(psd(100, 100, [...BONECO, { nome: 'Pupilas', filhos: [q('pupila 1', 40, 20, 4, 4, { cor: [0, 0, 0, 255] }), q('pupila 2', 55, 20, 4, 4, { cor: [0, 0, 0, 255] })] }])), { id: 'b', nome: 'B' }).personagem;
+  assert.equal(P.pupilas.length, 2); assert.ok(P.ordem.includes('pupilas')); assert.ok(!Object.keys(P.olhos).some(k => /pupila/.test(k)));
+});
+test('voz usa a boca mais parecida quando o desenho não tem a forma', async () => {
+  const { parecida } = await import('../nucleo/estado.js'), b = { fechada: 1, 'meio-aberta': 1, aberta: 1, o: 1, sorriso: 1 };
+  assert.equal(parecida(b, 'pouco'), 'meio-aberta'); assert.equal(parecida(b, 'redonda'), 'o'); assert.equal(parecida(b, 'grande'), 'aberta'); assert.equal(parecida({ fechada: 1 }, 'aberta'), null);
+});

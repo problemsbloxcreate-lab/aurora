@@ -1,14 +1,14 @@
 // ORGANIZA as camadas de um PSD (ou um conjunto de PNGs) num personagem com poses e expressões.
 // Primeiro vale o ajuste que alguém fez; depois o nome; por último, o que está escondido ou à mostra.
 import { compor, separarFolha } from './compor.js';
-export const TIPOS = { fixa: 'Parte fixa', pose: 'Pose inteira', bracoD: 'Braço direito', bracoE: 'Braço esquerdo', olhos: 'Olhos', sobrancelhas: 'Sobrancelhas', boca: 'Boca', rosto: 'Rosto inteiro', ignorar: 'Não usar' };
+export const TIPOS = { fixa: 'Parte fixa', pose: 'Pose inteira', bracoD: 'Braço direito', bracoE: 'Braço esquerdo', olhos: 'Olhos', pupilas: 'Pupilas', sobrancelhas: 'Sobrancelhas', boca: 'Boca', rosto: 'Rosto inteiro', ignorar: 'Não usar' };
 export const limpa = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\.(png|webp)$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const slug = s => limpa(s).replace(/ /g, '-') || 'normal';
 const bonito = s => { const t = s.replace(/\.(png|webp)$/i, '').replace(/_+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : 'Normal'; };
 const NOMES = [ // a ordem importa
   ['ignorar', /^(guia|guias|rascunho|sketch|esboco|referencia|ref|paleta|background|bg|fundo|anotac\w*)\b/],
   ['fixa', /^(rosto|cara|face) (base|forma|shape)\b/],
-  ['sobrancelhas', /^(sobrancelhas?|brows?|eyebrows?)\b/], ['olhos', /^(olhos?|eyes?|olhar)\b/], ['boca', /^(bocas?|mouths?|labios?)\b/],
+  ['pupilas', /^(pupilas?|pupils?|iris)\b/], ['sobrancelhas', /^(sobrancelhas?|brows?|eyebrows?)\b/], ['olhos', /^(olhos?|eyes?|olhar)\b/], ['boca', /^(bocas?|mouths?|labios?)\b/],
   ['rosto', /^(rostos?|caras?|expressao|expressoes|faces?|expressions?)\b/],
   ['bracoD', /^(bracos?|arm|arms|maos?|hand) (direit[oa]s?|dir|d|right|r)\b/], ['bracoE', /^(bracos?|arm|arms|maos?|hand) (esquerd[oa]s?|esq|e|left|l)\b/],
   ['bracoD', /^(right|r) (arm|hand)\b/], ['bracoE', /^(left|l) (arm|hand)\b/],
@@ -30,7 +30,7 @@ const ORDEM_PNG = ['capa', 'bracoD.tras', 'bracoE.tras', 'pernas', 'corpo', 'pos
 
 /** arvore: {w,h,filhos}. modo 'psd' ou 'png'. ajustes: { caminho: { tipo?, nome? } }. */
 export function organizar(arvore, { id, nome, modo = 'psd', ajustes = {}, cor = '#3fb7ff' } = {}) {
-  const slots = { olhos: {}, boca: {}, sobrancelhas: {}, rosto: {}, bracoD: {}, bracoE: {}, pose: {} }, vis = {}, fixas = {}, ordem = [], itens = [], avisos = [...(arvore.avisos || [])], limite = modo === 'psd' ? { w: arvore.w, h: arvore.h } : null;
+  const slots = { olhos: {}, boca: {}, sobrancelhas: {}, rosto: {}, bracoD: {}, bracoE: {}, pose: {} }, pupilas = [], vis = {}, fixas = {}, ordem = [], itens = [], avisos = [...(arvore.avisos || [])], limite = modo === 'psd' ? { w: arvore.w, h: arvore.h } : null;
   const filho = (c, x, i) => `${c}/${x.nome}#${i}`; // o número só desempata nomes iguais
   const marca = l => { const n = {}; return l.map(x => n[x.nome] = (n[x.nome] ?? -1) + 1); };
   const caminhos = (c, l) => { const m = marca(l); return l.map((x, i) => m[i] ? filho(c, x, m[i]) : `${c}/${x.nome}`); };
@@ -50,6 +50,11 @@ export function organizar(arvore, { id, nome, modo = 'psd', ajustes = {}, cor = 
     const cs = caminhos(c, n.filhos);
     if (tipo === 'ignorar') return anota(n, c, { tipo });
     if (tipo === 'dentro') { anota(n, c, { tipo: '' }); if (n.mascara?.dados || n.opacidade < 1) avisos.push(`O grupo "${n.nome}" tem máscara ou transparência, que só vale se ele for uma parte inteira.`); n.filhos.forEach((f, i) => anda(f, cs[i], visivel)); return; }
+    if (tipo === 'pupilas') { // cada camada é uma pupila solta; o Aurora as move dentro do branco do olho
+      anota(n, c, { tipo });
+      for (const x of n.grupo ? n.filhos : [n]) { const im = compor([x], { forcado: true, limite }); if (im) pupilas.push(im); }
+      if (pupilas.length) entra('pupilas'); return;
+    }
     if (tipo === 'fixa') {
       if (!visivel && !aj.tipo) return anota(n, c, { tipo: 'ignorar', escondida: true });
       anota(n, c, { tipo }); const im = compor([n], { forcado: true, limite }); if (!im) return;
@@ -82,7 +87,7 @@ export function organizar(arvore, { id, nome, modo = 'psd', ajustes = {}, cor = 
   }
   // tamanho: a figura de descanso fica com 1337 de altura e os pés em y = 0
   const soltas = modo === 'png' && arvore.tamanhosDiferentes && Object.keys(slots.pose).length; // sem tela comum: cada pose fica centrada, com os pés no chão
-  const todos = soltas ? [slots.pose[base.pose].im] : [...Object.values(fixas)]; if (!soltas) for (const [t, S] of Object.entries(slots)) { const x = S[base[t]]; if (x) todos.push(...[x.im, x.tras, x.frente].filter(Boolean)); }
+  const todos = soltas ? [slots.pose[base.pose].im] : [...Object.values(fixas), ...pupilas]; if (!soltas) for (const [t, S] of Object.entries(slots)) { const x = S[base[t]]; if (x) todos.push(...[x.im, x.tras, x.frente].filter(Boolean)); }
   if (!todos.length) throw Error('Não achei nenhum desenho neste arquivo.');
   const x0 = Math.min(...todos.map(i => i.x)), x1 = Math.max(...todos.map(i => i.x + i.w)), y0 = Math.min(...todos.map(i => i.y)), y1 = Math.max(...todos.map(i => i.y + i.h));
   const k = 1337 / (y1 - y0), cx = fixas.corpo ? fixas.corpo.x + fixas.corpo.w / 2 : (x0 + x1) / 2, imagens = {}; let num = 0;
@@ -90,6 +95,7 @@ export function organizar(arvore, { id, nome, modo = 'psd', ajustes = {}, cor = 
   if (soltas && Object.keys(fixas).length + Object.keys(slots.olhos).length + Object.keys(slots.boca).length) avisos.push('Os PNGs têm tamanhos diferentes: olhos, boca e partes soltas podem ficar fora do lugar. Exporte todos com a mesma tela.');
   const P = { formato: 'personagem', versao: 1, id, nome, cor, altura: 1337, pescoco: { x: 0, y: -900 }, padrao: '', ordem, giraComCabeca: [], base: {}, pecas: {}, bracoD: {}, bracoE: {}, olhos: {}, sobrancelhas: {}, boca: {}, rosto: {}, corpos: {}, poses: {}, expressoes: {}, nomes: {} };
   for (const [n, im] of Object.entries(fixas)) P.pecas[n] = peca(im);
+  if (pupilas.length) P.pupilas = pupilas.map(im => peca(im));
   for (const t of ['olhos', 'boca', 'sobrancelhas', 'rosto']) for (const [n, x] of Object.entries(slots[t])) { P[t][n] = peca(x.im); (P.nomes[t] ??= {})[n] = x.rot; }
   for (const t of ['bracoD', 'bracoE']) for (const [n, x] of Object.entries(slots[t])) { P[t][n] = {}; for (const q of ['tras', 'frente']) if (x[q]) P[t][n][q] = peca(x[q]); (P.nomes[t] ??= {})[n] = x.rot; }
   for (const [n, x] of Object.entries(slots.pose)) P.corpos[n] = peca(x.im, soltas);

@@ -8,7 +8,7 @@ export function novoProjeto({ nome = 'Sem nome', autor = 'Sem nome', largura = 1
   return {
     formato: 'projeto-pngtuber', versao: VERSAO, id: id('p'), nome, largura, altura, fps,
     criadoPor: autor, criadoEm: agora, mudadoPor: autor, mudadoEm: agora, versaoBase: 0,
-    opcoes: { quique: true, piscar: true, respirar: true, bocaFala: false },
+    opcoes: { quique: true, piscar: false, /* PNGTuber normalmente não pisca (dona, 07/12/2026); dá para ligar */ respirar: true, bocaFala: false },
     fundo: { cor1: '#f2b05e', cor2: '#d9713c' },
     elenco: [{ id: 'e1', personagem, vista: 'frente', x: 540, y: 2080, escala: 1.05 }],
     audios: [], poses: [], expressoes: [], bocas: [], camera: [], legendas: [],

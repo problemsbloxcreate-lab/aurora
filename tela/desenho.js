@@ -24,14 +24,33 @@ const peca = (P, e, nome) => {
   return parte ? P[b][e[b] || pose[b]]?.[parte] : P.pecas[nome];
 };
 
+// PUPILAS (Camarim): desenhadas só dentro do branco do olho que está à mostra. Olho fechado não tem branco, então a pupila some;
+// meio fechado mostra só a metade de baixo. e.olhar = { x, y } de -1 a 1 (para onde olha).
+const brancos = new WeakMap();
+function brancoDe(img) {
+  let m = brancos.get(img); if (m) return m;
+  const c = new OffscreenCanvas(img.width, img.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) p[i + 3] = p[i] > 200 && p[i + 1] > 200 && p[i + 2] > 200 && p[i + 3] > 200 ? 255 : 0;
+  x.putImageData(d, 0, 0); brancos.set(img, c); return c;
+}
+function pupilas(x, P, e) {
+  const o = P.olhos[e.olhos], im = o && P.imgs[o.arq]; if (!im || !P.pupilas?.length) return;
+  const k = im.width / o.w, c = new OffscreenCanvas(im.width, im.height), cx = c.getContext('2d'), al = P.pupilas[0].w * .55;
+  const dx = (e.olhar?.x || 0) * al, dy = (e.olhar?.y || 0) * al * .7;
+  for (const p of P.pupilas) cx.drawImage(P.imgs[p.arq], (p.x - o.x + dx) * k, (p.y - o.y + dy) * k, p.w * k, p.h * k);
+  cx.globalCompositeOperation = 'destination-in'; cx.drawImage(brancoDe(im), 0, 0);
+  x.drawImage(c, o.x, o.y, o.w, o.h);
+}
+
 /** Personagem com o ponto do chão em (0, 0). */
 export function personagem(x, P, e) {
   x.save(); x.scale(e.escala * e.sx, e.escala * e.sy);
   for (const nome of P.ordem) {
-    const p = peca(P, e, nome); if (!p) continue;
+    const p = nome === 'pupilas' ? P.pupilas?.[0] : peca(P, e, nome); if (!p) continue;
     const gira = e.giro && P.giraComCabeca.includes(nome);
     if (gira) { x.save(); x.translate(P.pescoco.x, P.pescoco.y); x.rotate(e.giro * Math.PI / 180); x.translate(-P.pescoco.x, -P.pescoco.y); }
-    x.drawImage(P.imgs[p.arq], p.x, p.y, p.w, p.h);
+    if (nome === 'pupilas') pupilas(x, P, e); else x.drawImage(P.imgs[p.arq], p.x, p.y, p.w, p.h);
     if (gira) x.restore();
   }
   x.restore();
