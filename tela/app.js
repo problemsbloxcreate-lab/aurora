@@ -9,11 +9,12 @@ import { montar as montarImportado } from './importar.js';
 import { Guarda, nomePeloConteudo } from './guarda.js';
 import { exportar } from './exportar.js';
 import { ligarCenarios } from './cenarios.js';
+import { transcrever } from './transcrever.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, at = {}, ...f) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...f.filter(x => x != null)); return e; };
 const AUTOR = 'Neste computador'; // a etapa 3 (nuvem) põe a conta do Estúdio
-const VOZ_COR = '#2a6f74', ABAS = ['inicio', 'poses', 'editor', 'cenarios', 'efeitos'];
+const VOZ_COR = '#38b07a', ABAS = ['inicio', 'poses', 'editor', 'cenarios', 'efeitos'];
 const personagens = {}, sons = {}, ctxAudio = new AudioContext();
 let S = null, aba = 'inicio', t = 0, sel = null, escala = 90, salvar = 0, ultimaMiniatura = null;
 
@@ -23,6 +24,7 @@ let fim; function aviso(m, erro) { const a = $('#aviso'); a.textContent = m; a.c
 const tenta = f => async (...a) => { try { return await f(...a); } catch (e) { if (e?.name !== 'AbortError') { console.warn(e); aviso(e.message || String(e), true); } } };
 function janela(titulo, corpo, botoes) { const d = $('#janela'); d.classList.remove('larga'); d.replaceChildren(el('h2', { textContent: titulo }), ...corpo, el('div', { className: 'pe' }, ...botoes)); d.showModal(); return d; }
 const fecha = () => $('#janela').close();
+const tc = v => { const f = S?.p.fps || 30, q = Math.round(v * f), s = Math.floor(q / f); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}:${String(q % f).padStart(2, '0')}`; }; // código de tempo mm:ss:quadro, como no Premiere
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 
 const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha });
@@ -59,6 +61,36 @@ const novo = async () => { await salvaJa(); const n = (await Guarda.projetos()).
 function agendaSalvar() { $('#salvo').textContent = 'Salvando…'; clearTimeout(salvar); salvar = setTimeout(tenta(() => salvaJa(true)), 500); }
 async function salvaJa(forca) { if (!S || !forca && !salvar) return; clearTimeout(salvar); salvar = 0; const c = el('canvas', { width: 180, height: 320 }); quadro(c.getContext('2d'), S.p, personagens, estado(S.p, personagens, Math.min(1, duracao(S.p) / 3))); ultimaMiniatura = c.toDataURL('image/jpeg', .8); await Guarda.salvar(S.p, { mini: ultimaMiniatura }); $('#salvo').textContent = 'Salvo neste computador'; }
 
+// ---------- transcrição (painel da esquerda) ----------
+let transcrevendo = false, spans = [];
+const fazTrans = tenta(async () => {
+  if (transcrevendo || !S?.p.audios.length) return; const a = S.p.audios[0], proj = S.p.id; await carregaSom(a.arquivo);
+  const fr = el('p', { className: 'est', textContent: 'Começando…' }), barra = el('progress', { max: 1 }); transcrevendo = true;
+  $('#e-trans').replaceChildren(fr, barra, el('p', { className: 'fraco', textContent: 'Dá para continuar mexendo no projeto enquanto isso.' }));
+  try {
+    const ws = await transcrever(sons[a.arquivo].buffer, (f, v) => { fr.textContent = f; if (v == null) barra.removeAttribute('value'); else barra.value = v; });
+    if (!ws.length) throw Error('Não ouvi palavras neste áudio.'); if (S?.p.id !== proj) return;
+    S.faz('transcrever', { palavras: ws.map(w => ({ ...w, t: w.t + a.inicio, fim: w.fim + a.inicio })), quem: a.quem });
+    aviso(`Pronto: ${ws.length} palavras. Clique numa palavra para ir até ela; dois cliques para corrigir.`);
+  } finally { transcrevendo = false; pintaEditor(); }
+});
+function pintaTrans() {
+  const box = $('#e-trans'), p = S.p; if (transcrevendo) return; spans = [];
+  if (!p.audios.length) return box.replaceChildren(el('p', { className: 'fraco', textContent: 'Escolha a voz primeiro. A fala aparece aqui, palavra por palavra.' }));
+  if (!p.palavras.length) return box.replaceChildren(el('p', { className: 'fraco', textContent: 'O programa ouve a voz e escreve o que foi falado. As legendas saem disso.' }), el('button', { className: 'bt p largo', textContent: 'Transcrever a voz', onclick: fazTrans }));
+  const grupos = []; p.palavras.forEach((w, i) => { if (!i || w.t - p.palavras[i - 1].fim > .7) grupos.push([]); grupos.at(-1).push(w); });
+  const busca = el('input', { className: 'campo bus-fala', placeholder: 'Buscar na fala…', ariaLabel: 'Buscar na fala', onkeydown: e => { if (e.key !== 'Enter' || !busca.value.trim()) return; const q = busca.value.trim().toLowerCase(), l = p.palavras, i0 = l.findIndex(w => w.t > t + 1e-3), achou = [...l.slice(Math.max(0, i0)), ...l].find(w => w.texto.toLowerCase().includes(q)); if (achou) { parar(); t = achou.t; pintaTempo(); } else aviso('Não achei na fala.'); } });
+  const span = w => { const s = el('span', { className: 'pal-w', textContent: w.texto, title: 'Clique: ir até aqui · dois cliques: corrigir' }); s.onclick = () => { parar(); t = w.t; pintaTempo(); }; s.ondblclick = () => corrige(s, w); spans.push([w, s]); return s; };
+  box.replaceChildren(busca, ...grupos.map(g => el('div', { className: 'fala' }, el('small', { textContent: tc(g[0].t) }), el('p', {}, ...g.flatMap((w, i) => i ? [' ', span(w)] : [span(w)])))), el('button', { className: 'bt largo', textContent: 'Transcrever de novo', onclick: () => janela('Transcrever de novo?', [el('p', { textContent: 'As correções feitas no texto se perdem. Ctrl+Z volta.' })], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Transcrever', onclick: () => { fecha(); fazTrans(); } })]) }));
+  marcaPalavra();
+}
+function corrige(s, w) {
+  const i = el('input', { className: 'campo pal-ed', value: w.texto, ariaLabel: 'Corrigir palavra' }); i.style.width = Math.max(4, w.texto.length + 2) + 'ch';
+  let feito = false; const salva = tenta(async () => { if (feito) return; feito = true; if (i.value.trim() !== w.texto) S.faz('mudarPalavra', { id: w.id, texto: i.value }); else pintaTrans(); });
+  i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); salva(); } else if (e.key === 'Escape') { feito = true; pintaTrans(); } }; i.onblur = salva; s.replaceWith(i); i.focus(); i.select();
+}
+function marcaPalavra() { let at = null; for (const [w, s] of spans) { const ja = w.t <= t + 1e-6; s.classList.toggle('ja', ja); if (ja) at = s; s.classList.remove('agora'); } if (at) { at.classList.add('agora'); if (toca) at.scrollIntoView({ block: 'nearest' }); } }
+
 // ---------- som ----------
 async function carregaSom(nome) {
   if (sons[nome]) return; const b = await Guarda.arquivo(nome); if (!b) throw Error('o áudio deste projeto não está neste computador');
@@ -71,16 +103,17 @@ async function porVoz(f) {
   const nome = await nomePeloConteudo(f, (f.name.match(/\.[a-z0-9]{2,4}$/i) || ['.wav'])[0].toLowerCase()); await Guarda.porArquivo(nome, f);
   try { await carregaSom(nome); } catch { throw Error('Não consegui ler este áudio.'); }
   parar(); for (const a of [...S.p.audios]) S.faz('tirarAudio', { id: a.id });
-  S.faz('audio', { arquivo: nome, nome: f.name, duracao: +sons[nome].buffer.duration.toFixed(4) }); t = 0; S.faz('montarPelaVoz', { audio: S.p.audios[0].id }); aviso('Poses e cortes montados pela voz.');
+  S.faz('audio', { arquivo: nome, nome: f.name, duracao: +sons[nome].buffer.duration.toFixed(4) }); t = 0; S.faz('montarPelaVoz', { audio: S.p.audios[0].id }); if (S.p.palavras.length) S.faz('transcrever', { palavras: [] }); aviso('Poses e cortes montados pela voz. Agora a transcrição.'); fazTrans();
 }
 let toca = null;
 function tocar() {
   if (toca) return parar(); ctxAudio.resume(); if (t >= duracao(S.p) - .05) t = 0;
   const ini = ctxAudio.currentTime + .05, t0 = t, nos = S.p.audios.flatMap(a => { const pos = t0 - a.inicio; if (pos >= a.duracao || !sons[a.arquivo]) return []; const n = ctxAudio.createBufferSource(); n.buffer = sons[a.arquivo].buffer; n.connect(ctxAudio.destination); n.start(ini + Math.max(0, -pos), Math.max(0, pos)); return [n]; });
-  toca = { nos }; $('#tocar').textContent = 'Parar'; const eu = toca, atraso = ctxAudio.outputLatency || 0;
+  toca = { nos }; poeTocar(true); const eu = toca, atraso = ctxAudio.outputLatency || 0;
   const passo = () => { if (toca !== eu) return; t = Math.max(t0, t0 + ctxAudio.currentTime - ini - atraso); if (t >= duracao(S.p)) { t = duracao(S.p); parar(); } pintaTempo(); if (toca === eu) requestAnimationFrame(passo); }; requestAnimationFrame(passo);
 }
-function parar() { if (!toca) return; for (const n of toca.nos) try { n.stop(); } catch { } toca = null; $('#tocar').textContent = 'Tocar'; }
+function parar() { if (!toca) return; for (const n of toca.nos) try { n.stop(); } catch { } toca = null; poeTocar(false); }
+function poeTocar(on) { const b = $('#tocar'); b.textContent = on ? '❚❚' : '▶'; b.ariaLabel = on ? 'Parar' : 'Tocar'; }
 
 // ---------- poses ----------
 const obtem = async id => { if (id === 'problems') return carregarPersonagem(id); const r = await Guarda.personagem(id); if (!r) throw Error('o personagem deste projeto não está neste computador'); return montarImportado(r); };
@@ -93,18 +126,18 @@ const px = s => s * escala, poseAgora = () => S.p.poses.findLast(x => x.t <= t +
 function pintaEditor() {
   if (!S || aba !== 'editor') return; const p = S.p, P = personagens[p.elenco[0].personagem], tem = p.audios.length;
   $('#vazio').hidden = !!tem; $('#montar').hidden = !tem; $$('[data-voz]').forEach(b => { if (b.closest('.tl')) b.textContent = tem ? 'Trocar voz' : 'Escolher áudio'; }); $('#desfaz').disabled = !S.atras.length; $('#refaz').disabled = !S.frente.length; if (document.activeElement !== $('#proj-nome')) $('#proj-nome').value = p.nome;
-  pintaRapidas(P); pintaFaixas(); pintaLado(P); pintaTempo();
+  $('#total').textContent = tc(duracao(p)); $('#tl-nome').textContent = p.nome; pintaRapidas(P); pintaFaixas(); pintaLado(P); pintaTrans(); pintaTempo();
 }
 let rapPose; function pintaRapidas(P) { rapPose = poseAgora()?.pose || P.padrao; const g = $('#rapidas'), n = Object.keys(P.poses); if (g.children.length === n.length && g.dataset.de === P.id) return n.forEach((id, i) => g.children[i].classList.toggle('on', id === rapPose)); g.dataset.de = P.id; g.replaceChildren(...n.map((id, i) => cartaoPose(P, id, i, id === rapPose, () => usaPose(id)))); }
 const usaPose = tenta(async id => { const x = sel?.lista === 'poses' && item(); if (x) S.faz('mudarPose', { id: x.id, pose: id, olhos: '' }); else S.faz('pose', { t: +t.toFixed(4), pose: id }); });
 function pintaFaixas() {
   const p = S.p, d = duracao(p) + 1, W = Math.max(px(d), 300), P = personagens[p.elenco[0].personagem], T = duracao(p);
   const bloco = (lista, x, fimT, cor, txt) => { const b = el('button', { className: 'cl' + (sel?.id === x.id ? ' sel' : ''), textContent: txt, title: txt }); b.style.cssText = `left:${px(x.t)}px;width:${Math.max(4, px(fimT - x.t) - 2)}px;background:${cor}`; b.addEventListener('pointerdown', e => arrasta(e, b, lista, x)); return b; };
-  const faixa = (nome, ...f) => { const tr = el('div', { className: 'p', onpointerdown: e => { if (e.target.closest('.cl')) return; sel = null; busca(e); } }, ...f); tr.style.width = W + 'px'; return el('div', { className: 'fx' }, el('div', { className: 'n', textContent: nome }), tr); };
+  const faixa = (cod, nome, ...f) => { const tr = el('div', { className: 'p', onpointerdown: e => { if (e.target.closest('.cl')) return; sel = null; busca(e); } }, ...f); tr.style.width = W + 'px'; return el('div', { className: 'fx' }, el('div', { className: 'n' }, el('b', { textContent: cod }), nome), tr); };
   const seg = (lista, cor, txt) => p[lista].map((x, i) => bloco(lista, x, p[lista][i + 1]?.t ?? T, cor, txt(x)));
   const ondas = p.audios.map(a => { const c = el('canvas', { width: Math.min(8000, Math.ceil(px(a.duracao))), height: 44 }), x = c.getContext('2d'), am = sons[a.arquivo].amostras, n = c.width; c.style.cssText = `left:${px(a.inicio)}px;width:${px(a.duracao)}px;background:${VOZ_COR};border-radius:6px;inset-block:4px;height:36px`; x.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < n; i++) { let m = 0; const q = Math.floor(am.length / n), o = Math.floor(i * am.length / n); for (let k = 0; k < q; k += 8) m = Math.max(m, Math.abs(am[o + k])); x.fillRect(i, 22 - m * 20, 1, Math.max(1, m * 40)); } return c; });
   const f = $('#faixas'), rx = f.scrollLeft, ry = f.scrollTop, ag = el('i', { className: 'ag' }); ag.style.height = 44 * 5 + 'px';
-  f.replaceChildren(faixa('Legendas', ...p.legendas.map(x => bloco('legendas', x, x.fim, '#8a5a12', x.texto))), faixa('Câmera', ...seg('camera', '#5b4a9c', x => nomeZoom(x.zoom))), faixa('Poses', ...seg('poses', '#1f6ea8', x => P.poses[x.pose]?.nome || x.pose)), faixa('Expressão', ...seg('expressoes', '#a8456b', x => P.expressoes[x.expressao]?.nome || x.expressao)), faixa('Voz', ...ondas), ag); f.scrollLeft = rx; f.scrollTop = ry;
+  f.replaceChildren(faixa('L1', 'Legendas', ...p.legendas.map(x => bloco('legendas', x, x.fim, '#ffd166', x.texto))), faixa('V3', 'Câmera', ...seg('camera', '#c38cf2', x => nomeZoom(x.zoom))), faixa('V2', 'Poses', ...seg('poses', '#8c7cf0', x => P.poses[x.pose]?.nome || x.pose)), faixa('V1', 'Expressão', ...seg('expressoes', '#5fd3c3', x => P.expressoes[x.expressao]?.nome || x.expressao)), faixa('A1', 'Voz', ...ondas), ag); f.classList.toggle('sem-leg', p.opcoes.legendas === false); f.scrollLeft = rx; f.scrollTop = ry;
 }
 const ZOOMS = [['Aberto', .72], ['Médio', 1], ['Close', 1.45], ['Soco', 1.8]], nomeZoom = z => ZOOMS.find(x => x[1] === z)?.[0] || z.toFixed(2) + 'x';
 function busca(e) { parar(); const r = e.currentTarget.getBoundingClientRect(), vai = ev => { t = Math.min(duracao(S.p), Math.max(0, (ev.clientX - r.left) / escala)); pintaTempo(); }; vai(e); const solta = () => { removeEventListener('pointermove', vai); pintaEditor(); }; addEventListener('pointermove', vai); addEventListener('pointerup', solta, { once: true }); }
@@ -125,7 +158,7 @@ function pintaLado(P) {
   else if (x && sel.lista === 'camera') f.push(el('h3', { textContent: 'Câmera' }), li('Começa em', el('b', { textContent: mmss(x.t) })), chips(ZOOMS, x.zoom, v => S.faz('mudarCorte', { id: x.id, zoom: v })), x.t > 0 ? tirar('tirarCorte', 'Tirar este corte') : null);
   else if (x && sel.lista === 'legendas') { const ta = el('textarea', { className: 'campo', value: x.texto, ariaLabel: 'Texto da legenda', onchange: tenta(async () => S.faz('mudarLegenda', { id: x.id, texto: ta.value })) }); f.push(el('h3', { textContent: 'Legenda' }), ta, li('De', el('b', { textContent: `${mmss(x.t)} a ${mmss(x.fim)}` })), tirar('tirarLegenda', 'Tirar esta legenda')); }
   else f.push(...(listaEx.length > 1 ? [el('h3', { textContent: 'Expressão agora' }), chips(listaEx, p.expressoes.findLast(c => c.t <= t + 1e-6)?.expressao || 'neutra', v => S.faz('expressao', { t: +t.toFixed(4), expressao: v }))] : []), el('h3', { textContent: 'Câmera agora' }), chips(ZOOMS, p.camera.findLast(c => c.t <= t + 1e-6)?.zoom || 1, v => S.faz('corte', { t: +t.toFixed(4), zoom: v })), el('h3', { textContent: 'Movimento' }), ...[['quique', 'Quique na troca'], ['piscar', 'Piscar'], ['respirar', 'Respirar'], ...(P.boca?.aberta ? [['bocaFala', 'Boca mexe com a voz']] : [])].map(([k, n]) => li(n, el('input', { type: 'checkbox', checked: p.opcoes[k], onchange: e => S.faz('opcao', { chave: k, valor: e.target.checked }) }))),
-    el('h3', { textContent: 'Personagem' }), seletorPers(), el('h3', { textContent: 'Fundo' }), ...[['cor1', 'Em cima'], ['cor2', 'Embaixo']].map(([k, n]) => li(n, el('input', { type: 'color', value: p.fundo[k], onchange: e => S.faz('fundo', { [k]: e.target.value }) }))), el('button', { className: 'bt largo', textContent: p.legendas.length ? 'Refazer as legendas' : 'Pôr legendas', disabled: !p.audios.length, onclick: janelaLegenda }), el('h3', { textContent: 'Zoom da linha do tempo' }), el('div', { className: 'li' }, el('input', { type: 'range', min: 30, max: 300, value: escala, ariaLabel: 'Zoom da linha do tempo', oninput: e => { escala = +e.target.value; pintaFaixas(); pintaTempo(); } })));
+    el('h3', { textContent: 'Legendas' }), li('Mostrar legendas', el('input', { type: 'checkbox', checked: p.opcoes.legendas !== false, onchange: e => S.faz('opcao', { chave: 'legendas', valor: e.target.checked }) })), el('h3', { textContent: 'Personagem' }), seletorPers(), el('h3', { textContent: 'Fundo' }), ...[['cor1', 'Em cima'], ['cor2', 'Embaixo']].map(([k, n]) => li(n, el('input', { type: 'color', value: p.fundo[k], onchange: e => S.faz('fundo', { [k]: e.target.value }) }))), el('button', { className: 'bt largo', textContent: 'Escrever as legendas à mão', disabled: !p.audios.length, onclick: janelaLegenda }), el('h3', { textContent: 'Zoom da linha do tempo' }), el('div', { className: 'li' }, el('input', { type: 'range', min: 30, max: 300, value: escala, ariaLabel: 'Zoom da linha do tempo', oninput: e => { escala = +e.target.value; pintaFaixas(); pintaTempo(); } })));
   L.replaceChildren(...f.filter(Boolean));
 }
 function seletorPers() {
@@ -135,7 +168,7 @@ function seletorPers() {
 let listaPers = [];
 function janelaLegenda() { const ta = el('textarea', { className: 'campo', value: S.p.legendas.map(x => x.texto).join(' '), placeholder: 'Escreva aqui o que foi falado' }); janela('Legendas', [el('p', { textContent: 'O texto entra em blocos curtos nos trechos com voz. O tempo é aproximado: dá para arrastar depois. Refaz as poses e os cortes também.' }), ta], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Pôr legendas', onclick: tenta(async () => { S.faz('montarPelaVoz', { audio: S.p.audios[0].id, texto: ta.value }); fecha(); }) })]); }
 function pintaTempo() {
-  if (!S || aba !== 'editor') return; quadro($('#palco').getContext('2d'), S.p, personagens, estado(S.p, personagens, t)); $('#tempo').textContent = mmss(t); const ag = $('.ag'), f = $('#faixas'); if (!ag) return; const x = 96 + px(t); ag.style.left = x + 'px'; if (toca && (x > f.scrollLeft + f.clientWidth - 60 || x < f.scrollLeft + 96)) f.scrollLeft = x - 160;
+  if (!S || aba !== 'editor') return; quadro($('#palco').getContext('2d'), S.p, personagens, estado(S.p, personagens, t)); $('#tempo').textContent = $('#tempo-m').textContent = tc(t); marcaPalavra(); const ag = $('.ag'), f = $('#faixas'); if (!ag) return; const x = 96 + px(t); ag.style.left = x + 'px'; if (toca && (x > f.scrollLeft + f.clientWidth - 60 || x < f.scrollLeft + 96)) f.scrollLeft = x - 160;
   const P = personagens[S.p.elenco[0].personagem]; if ((poseAgora()?.pose || P.padrao) !== rapPose) pintaRapidas(P);
 }
 let semente = 1;
@@ -154,6 +187,8 @@ $('#arq-voz').onchange = tenta(async e => { const f = e.target.files[0]; e.targe
 const pal = $('.pal'); pal.ondragover = e => { e.preventDefault(); pal.classList.add('solta'); }; pal.ondragleave = () => pal.classList.remove('solta'); pal.ondrop = tenta(async e => { e.preventDefault(); pal.classList.remove('solta'); const f = e.dataTransfer.files[0]; if (f) await porVoz(f); });
 const solta = $('#s-poses'); solta.ondrop = e => { e.preventDefault(); Poses.recebe([...e.dataTransfer.files]); };
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault());
+$$('[data-aba-e]').forEach(b => b.onclick = () => { $$('[data-aba-e]').forEach(x => x.classList.toggle('on', x === b)); $('#e-trans').hidden = b.dataset.abaE !== 'trans'; $('#e-poses').hidden = b.dataset.abaE !== 'poses'; });
+$('#cheia').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('.pal').requestFullscreen?.();
 $('#novo').onclick = tenta(novo); $('#busca').oninput = tenta(pintaLista); $('#tocar').onclick = tocar; $('#montar').onclick = montar; $('#exportar').onclick = exporta; $('#desfaz').onclick = () => S.desfaz(); $('#refaz').onclick = () => S.refaz();
 $('#proj-nome').onchange = tenta(async e => S.faz('renomear', { nome: e.target.value })); $('#proj-nome').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 const poeTema = v => { document.documentElement.dataset.tema = v; $('#tema').textContent = v === 'claro' ? 'Tema escuro' : 'Tema claro'; try { localStorage.setItem('ep-tema', v); } catch { } }; poeTema(document.documentElement.dataset.tema || 'escuro'); addEventListener('storage', e => { if (e.key === 'ep-tema') poeTema(e.newValue === 'claro' ? 'claro' : 'escuro'); }); $('#tema').onclick = () => poeTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro');

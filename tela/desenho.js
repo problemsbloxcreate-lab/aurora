@@ -59,11 +59,11 @@ export function personagem(x, P, e) {
 function legenda(x, proj, P, l) {
   const W = proj.largura, tam = Math.round(W * .074), larg = W * .8, linhas = []; let at = '';
   x.save(); x.font = `800 ${tam}px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif`;
-  for (const p of l.texto.split(' ')) { const n = at ? at + ' ' + p : p; if (at && x.measureText(n).width > larg) { linhas.push(at); at = p; } else at = n; }
+  for (const p of l.texto.toLocaleUpperCase('pt-BR').split(' ')) { const n = at ? at + ' ' + p : p; if (at && x.measureText(n).width > larg) { linhas.push(at); at = p; } else at = n; }
   linhas.push(at);
   const pop = l.dt < .1 ? .86 + 1.4 * l.dt : 1; // entra com um pulinho de 3 quadros
   x.translate(W / 2, proj.altura * .14); x.scale(pop, pop); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-  linhas.forEach((t, i) => { const y = (i - (linhas.length - 1) / 2) * tam * 1.12; x.lineWidth = tam * .24; x.strokeStyle = '#0b1b2e'; x.strokeText(t, 0, y); x.fillStyle = '#fff'; x.fillText(t, 0, y); });
+  linhas.forEach((t, i) => { const y = (i - (linhas.length - 1) / 2) * tam * 1.12; x.lineWidth = tam * .24; x.strokeStyle = '#000'; x.strokeText(t, 0, y); x.fillStyle = '#fff'; x.fillText(t, 0, y); });
   x.restore();
 }
 

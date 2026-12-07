@@ -100,6 +100,14 @@ export function cortes(mom, { medio = 1, close = 1.45 } = {}) {
   return r;
 }
 
+/** Junta as palavras transcritas em legendas de até 3 palavras; quebra também na pontuação e em pausa de 0,35 s. */
+export function legendarPalavras(ws) {
+  const bl = []; let at = [];
+  const fecha = () => { if (at.length) bl.push(at); at = []; };
+  ws.forEach((w, i) => { if (at.length && w.t - at.at(-1).fim > .35) fecha(); at.push(w); if (at.length >= 3 || /[.!?,;:…]$/.test(w.texto) || i === ws.length - 1) fecha(); });
+  return bl.map((b, i) => { const t = b[0].t, prox = bl[i + 1]?.[0].t ?? Infinity; return { t: arred(t), fim: arred(Math.max(t + .3, Math.min(prox, b.at(-1).fim + .25))), texto: b.map(w => w.texto).join(' ') }; });
+}
+
 /** Espalha o texto digitado pelos trechos com voz, em blocos de até 3 palavras (tempo aproximado). */
 export function legendar(texto, m) {
   const fr = frases(m), pal = texto.trim().split(/\s+/).filter(Boolean);

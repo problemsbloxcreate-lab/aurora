@@ -19,7 +19,7 @@ export function piscada(t, semente = 0) {
 const PARECIDA = { pouco: ['pouco', 'meio-aberta', 'meio', 'aberta'], aberta: ['aberta', 'meio-aberta'], grande: ['grande', 'aberta'], redonda: ['redonda', 'o', 'u', 'aberta'], dentes: ['dentes', 'e', 'pouco', 'meio-aberta', 'aberta'] };
 export const parecida = (bocas, f) => (PARECIDA[f] || [f]).find(n => bocas?.[n]) || null;
 export function estado(proj, personagens, t) {
-  const dono = x => x.quem ?? proj.elenco[0].id, cam = ultimo(proj.camera, t), leg = proj.legendas.findLast(l => l.t <= t + 1e-6 && t < l.fim);
+  const dono = x => x.quem ?? proj.elenco[0].id, cam = ultimo(proj.camera, t), leg = proj.opcoes.legendas === false ? null : proj.legendas.findLast(l => l.t <= t + 1e-6 && t < l.fim);
   const elenco = proj.elenco.map((e, i) => {
     const P = personagens[e.personagem], ev = ultimo(proj.poses.filter(x => dono(x) === e.id), t), bocaEv = ultimo(proj.bocas.filter(x => dono(x) === e.id), t);
     const poseId = ev && P.poses[ev.pose] ? ev.pose : P.padrao, pose = P.poses[poseId];

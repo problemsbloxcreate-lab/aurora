@@ -50,6 +50,19 @@ export const COMANDOS = {
   legenda: { ajuda: 't, fim, texto, quem?', faz(p, { t, fim, texto, quem }) { p.legendas.push({ id: id('l'), t, fim, texto: String(texto), ...(quem ? { quem } : {}) }); ordena(p.legendas); } },
   mudarLegenda: { ajuda: 'id, texto?, t?, fim?', faz(p, { id: i, ...a }) { const x = acha(p, 'legendas', i); for (const k of ['texto', 't', 'fim']) if (a[k] !== undefined) x[k] = a[k]; ordena(p.legendas); } },
   tirarLegenda: { ajuda: 'id', faz(p, a) { tira(p, 'legendas', a.id); } },
+  // TRANSCRIÇÃO: as palavras com o tempo de cada uma; a faixa de legendas nasce delas (e é refeita quando o texto muda)
+  transcrever: { ajuda: 'palavras [{t, fim, texto}], quem?', faz(p, { palavras, quem = primeiro(p) }) {
+    if (!Array.isArray(palavras)) throw Error('faltam as palavras');
+    p.palavras = [...p.palavras.filter(w => dono(p, w) !== quem), ...palavras.map(w => ({ id: id('w'), quem, t: +(+w.t).toFixed(4), fim: +Math.max(+w.t, +w.fim).toFixed(4), texto: String(w.texto ?? '').trim() })).filter(w => w.texto)]; ordena(p.palavras);
+    refazLegendas(p, quem);
+  } },
+  mudarPalavra: { ajuda: 'id, texto (vazio = tira a palavra; várias = divide o tempo)', faz(p, { id: i, texto }) {
+    const w = acha(p, 'palavras', i), n = String(texto ?? '').trim().split(/\s+/).filter(Boolean);
+    if (!n.length) p.palavras = p.palavras.filter(x => x !== w);
+    else if (n.length === 1) w.texto = n[0];
+    else { const d = (w.fim - w.t) / n.length; p.palavras.splice(p.palavras.indexOf(w), 1, ...n.map((x, k) => ({ ...w, id: k ? id('w') : w.id, texto: x, t: +(w.t + d * k).toFixed(4), fim: +(w.t + d * (k + 1)).toFixed(4) }))); }
+    refazLegendas(p, dono(p, w));
+  } },
 
   montarPelaVoz: { ajuda: 'audio (id), semente?, texto? (refaz poses, bocas e cortes, nunca as expressões; precisa do som)', faz(p, { audio, semente = 1, texto }, ctx) {
     const a = acha(p, 'audios', audio), som = ctx?.sons?.[a.arquivo]; if (!som) throw Error('som não carregado');
@@ -66,6 +79,8 @@ export const COMANDOS = {
 };
 
 /** Aplica um comando numa CÓPIA e devolve o projeto novo. Se ficar inválido, dá erro e nada muda. */
+function refazLegendas(p, quem) { p.legendas = [...p.legendas.filter(x => dono(p, x) !== quem), ...Voz.legendarPalavras(p.palavras.filter(w => dono(p, w) === quem)).map(x => ({ id: id('l'), quem, ...x }))]; ordena(p.legendas); }
+
 export function aplicar(projeto, nome, args = {}, ctx = {}) {
   if (!Object.hasOwn(COMANDOS, nome)) throw Error(`comando desconhecido: ${nome}`);
   const p = copia(projeto); COMANDOS[nome].faz(p, args, ctx);

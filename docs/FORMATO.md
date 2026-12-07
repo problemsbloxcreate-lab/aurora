@@ -1,13 +1,13 @@
-# Formato do projeto (versão 2)
+# Formato do projeto (versão 3)
 JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir()` em `nucleo/projeto.js` valida.
 
 | Campo | O que é |
 |---|---|
-| formato, versao, id, nome | `projeto-pngtuber`, 2, id, nome |
+| formato, versao, id, nome | `projeto-pngtuber`, 3, id, nome |
 | largura, altura, fps | 1080, 1920, 30 |
 | criadoPor/criadoEm, mudadoPor/mudadoEm | pessoa e hora (ms) |
 | versaoBase | versão da nuvem de onde este veio (etapa 3) |
-| opcoes | quique, piscar (falso por padrão: PNGTuber normalmente não pisca), respirar, bocaFala (falso por padrão: a boca só troca com a expressão) |
+| opcoes | quique, piscar (falso por padrão: PNGTuber normalmente não pisca), respirar, bocaFala (falso por padrão: a boca só troca com a expressão), legendas (verdadeiro: mostra a faixa de legendas no vídeo) |
 | fundo | cor1 (em cima), cor2 (embaixo) |
 | elenco[] | id, personagem, vista, x, y (chão, entre os pés), escala |
 | audios[] | id, arquivo, nome, inicio, duracao, quem (id do elenco) |
@@ -15,11 +15,12 @@ JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir(
 | expressoes[] | id, t, expressao, quem — vale até a próxima; manda na pose |
 | bocas[] | id, t, forma, quem — só aparecem com bocaFala |
 | camera[] | id, t, zoom, x?, y? — corte seco; vale até o próximo; o primeiro é em 0 |
-| legendas[] | id, t, fim, texto, quem |
+| legendas[] | id, t, fim, texto, quem — desenhadas em maiúsculas, brancas com contorno preto |
+| palavras[] | id, t, fim, texto, quem — a transcrição, palavra por palavra. `transcrever` e `mudarPalavra` refazem as legendas de quem fala (até 3 palavras; quebra na pontuação e em pausa de 0,35 s) |
 
 Os sons ficam fora do projeto, com nome tirado do conteúdo.
 
-Versão 1 abre sozinha (`converter`): ganha `expressoes` vazia e boca parada.
+Versão 1 abre sozinha (`converter`): ganha `expressoes` vazia e boca parada. Versão 2: ganha `palavras` vazia e legendas ligadas.
 
 # Formato do personagem
 Unidade própria: pés em y = 0, para cima é negativo. Cada peça: `arq, x, y, w, h`.

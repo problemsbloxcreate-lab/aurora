@@ -101,3 +101,12 @@ test('voz usa a boca mais parecida quando o desenho não tem a forma', async () 
   const { parecida } = await import('../nucleo/estado.js'), b = { fechada: 1, 'meio-aberta': 1, aberta: 1, o: 1, sorriso: 1 };
   assert.equal(parecida(b, 'pouco'), 'meio-aberta'); assert.equal(parecida(b, 'redonda'), 'o'); assert.equal(parecida(b, 'grande'), 'aberta'); assert.equal(parecida({ fechada: 1 }, 'aberta'), null);
 });
+test('transcrição vira legendas de até 3 palavras e corrigir o texto corrige a legenda', () => {
+  let p = novoProjeto(); const W = (t, texto) => ({ t, fim: t + .3, texto });
+  p = aplicar(p, 'transcrever', { palavras: [W(0, 'E'), W(.3, 'aí,'), W(.6, 'pessoal!'), W(1, 'Olha'), W(1.3, 'só'), W(1.6, 'isso'), W(1.9, 'aqui'), W(3, 'tchau')] });
+  assert.deepEqual(conferir(p), []); assert.deepEqual(p.legendas.map(l => l.texto), ['E aí,', 'pessoal!', 'Olha só isso', 'aqui', 'tchau']);
+  const w = p.palavras.find(x => x.texto === 'isso'); p = aplicar(p, 'mudarPalavra', { id: w.id, texto: 'isto' }); assert.ok(p.legendas.some(l => l.texto === 'Olha só isto'));
+  p = aplicar(p, 'mudarPalavra', { id: p.palavras.find(x => x.texto === 'tchau').id, texto: '' }); assert.equal(p.palavras.length, 7); assert.ok(!p.legendas.some(l => /tchau/.test(l.texto)));
+  p = aplicar(p, 'opcao', { chave: 'legendas', valor: false }); assert.equal(estado(p, { problems: { poses: { a: {} }, padrao: 'a', boca: {}, olhos: {} } }, 1.4).legenda, null);
+});
+test('projeto da versão 2 abre na 3 com transcrição vazia e legendas ligadas', () => { const p = novoProjeto(); p.versao = 2; delete p.palavras; delete p.opcoes.legendas; const n = converter(p); assert.equal(n.versao, 3); assert.deepEqual(n.palavras, []); assert.equal(n.opcoes.legendas, true); assert.deepEqual(conferir(n), []); });
