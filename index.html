@@ -32,14 +32,14 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
       <aside class="pn cx-e"><div class="abas" role="tablist"><button class="on" data-aba-e="trans" role="tab">Transcrição</button><button data-aba-e="poses" role="tab">Poses</button></div><div class="ct" id="e-trans"></div><div class="ct" id="e-poses" hidden><div class="ps duas" id="rapidas"></div></div></aside>
       <div class="pn mon"><div class="abas"><span class="on">Programa</span></div><div class="pal"><canvas id="palco" width="540" height="960"></canvas><div class="vazio" id="vazio"><b>Comece pela voz</b><span>Solte um áudio aqui ou escolha um arquivo. As poses e os cortes entram sozinhos.</span><button class="bt p" data-voz>Escolher áudio</button></div></div>
         <div class="transp"><b class="tc" id="tempo-m">00:00:00</b><button class="bp" id="tocar" aria-label="Tocar" title="Tocar (espaço)">▶</button><span class="fraco" id="total">00:00:00</span><button class="cheia" id="cheia" title="Tela cheia (só a prévia)">⛶ Tela cheia</button></div></div>
-      <aside class="pn d cx-d"><div class="abas"><span class="on">Propriedades</span></div><div class="ct" id="lado"></div></aside>
+      <aside class="pn d cx-d"><div class="abas" role="tablist"><button class="on" data-aba-d="props" role="tab">Propriedades</button><button data-aba-d="audio" role="tab">Áudio total</button></div><div class="ct" id="lado"></div><div class="ct" id="e-audio" hidden></div></aside>
     </div>
     <div class="pn tl"><div class="bar"><b class="tc grande" id="tempo">00:00:00</b><span class="fraco" id="tl-nome"></span><div class="esp"></div><button class="bt" id="desfaz">Desfazer</button><button class="bt" id="refaz">Refazer</button><button class="bt" data-voz>Trocar voz</button><button class="bt p" id="montar">Montar pela voz</button></div><div class="faixas" id="faixas"></div></div>
   </div></section>
   <section id="s-cenarios"></section>
   <section id="s-efeitos"><div class="vem"><b data-nome="efeitos"></b><span>Chega na etapa 5, com brilho, desfoque e os outros.</span></div></section>
 </main>
-<input type="file" id="arq-voz" accept="audio/*,video/mp4" hidden>
+<input type="file" id="arq-voz" accept="audio/*,video/mp4" hidden><input type="file" id="arq-som" accept="audio/*" multiple hidden>
 <dialog id="janela"></dialog><div id="aviso" role="status"></div>
 <script type="module" src="tela/app.js"></script>
 <script>if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { const s = document.createElement('script'); s.src = '/estudio-conta.js'; s.defer = true; document.head.append(s); }</script>

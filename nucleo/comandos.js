@@ -15,11 +15,29 @@ const confereRosto = (p, quem, a, ctx) => {
 
 export const COMANDOS = {
   renomear: { ajuda: 'nome', faz(p, { nome }) { p.nome = String(nome ?? '').trim().slice(0, 120) || 'Sem nome'; } },
-  opcao: { ajuda: 'chave (quique, piscar, respirar, bocaFala = boca mexe com a voz), valor', faz(p, { chave, valor }) { if (!Object.hasOwn(p.opcoes, chave)) throw Error('opção desconhecida'); p.opcoes[chave] = !!valor; } },
+  opcao: { ajuda: 'chave (quique, piscar, respirar, bocaFala = boca mexe com a voz, legendas, abaixaMusica = música abaixa na fala), valor', faz(p, { chave, valor }) { if (!Object.hasOwn(p.opcoes, chave)) throw Error('opção desconhecida'); p.opcoes[chave] = !!valor; } },
   fundo: { ajuda: 'cor1, cor2', faz(p, a) { for (const k of ['cor1', 'cor2']) if (a[k]) { if (!/^#[0-9a-f]{6}$/i.test(a[k])) throw Error('cor inválida'); p.fundo[k] = a[k]; } } },
   personagem: { ajuda: 'quem?, personagem?, x?, y?, escala?', faz(p, { quem = primeiro(p), ...a }, ctx) { const e = acha(p, 'elenco', quem); for (const k of ['x', 'y', 'escala']) if (a[k] != null) e[k] = +a[k]; if (a.personagem) { if (ctx?.personagens && !Object.hasOwn(ctx.personagens, a.personagem)) throw Error('personagem desconhecido'); e.personagem = a.personagem; } } },
 
-  audio: { ajuda: 'arquivo, nome?, duracao, inicio?, quem?', faz(p, a) { p.audios.push({ id: id('a'), arquivo: a.arquivo, nome: a.nome || 'Voz', inicio: a.inicio || 0, duracao: a.duracao, quem: a.quem || primeiro(p) }); } },
+  audio: { ajuda: 'arquivo, nome?, duracao (do arquivo), inicio?, faixa? (voz, musica, efeitos), db?, entrada? (s), ate? (corta o trecho), quem?', faz(p, a) {
+    const faixa = a.faixa || 'voz', tam = +a.duracao;
+    p.audios.push({ id: id('a'), arquivo: a.arquivo, nome: a.nome || { voz: 'Voz', musica: 'Música', efeitos: 'Efeito' }[faixa], faixa, inicio: Math.max(0, +(a.inicio || 0)), corte: 0, duracao: a.ate > 0 ? Math.min(tam, +a.ate) : tam, tam, db: +(a.db || 0), ...(a.entrada ? { entrada: +a.entrada } : {}), ...(faixa === 'voz' ? { quem: a.quem || primeiro(p) } : {}) });
+  } },
+  // aparar mexe só no trecho tocado, nunca no arquivo
+  mudarAudio: { ajuda: 'id, inicio?, corte? (s pulados do começo do arquivo), duracao?, db?, entrada?, nome?', faz(p, { id: i, ...a }) {
+    const x = acha(p, 'audios', i);
+    if (a.inicio != null) x.inicio = Math.max(0, +a.inicio);
+    if (a.corte != null) x.corte = Math.min(Math.max(0, +a.corte), x.tam - .05);
+    if (a.duracao != null) x.duracao = +a.duracao;
+    x.duracao = +Math.max(.05, Math.min(x.duracao, x.tam - x.corte)).toFixed(4);
+    if (a.db != null) x.db = Math.max(-60, Math.min(24, +a.db));
+    if (a.entrada != null) { if (+a.entrada > 0) x.entrada = Math.min(+a.entrada, 10); else delete x.entrada; }
+    if (a.nome) x.nome = String(a.nome).slice(0, 120);
+  } },
+  mixer: { ajuda: 'faixa (voz, musica, efeitos), db?, mudo?, solo?', faz(p, { faixa, ...a }) {
+    const m = p.mixer[faixa]; if (!m) throw Error('faixa desconhecida');
+    if (a.db != null) m.db = Math.max(-60, Math.min(12, +a.db)); for (const k of ['mudo', 'solo']) if (a[k] != null) m[k] = !!a[k];
+  } },
   tirarAudio: { ajuda: 'id', faz(p, a) { tira(p, 'audios', a.id); } },
 
   pose: { ajuda: 't, pose, quem?, olhos?', faz(p, { t, pose, olhos, quem = primeiro(p) }, ctx) {

@@ -3,13 +3,8 @@ import { estado } from '../nucleo/estado.js';
 import { duracao } from '../nucleo/projeto.js';
 import { quadro } from './desenho.js';
 import { mp4 } from './mp4.js';
+import { misturaVideo } from './mistura.js';
 const TAXA = 48000;
-
-export async function mistura(proj, sons, seg) {
-  const c = new OfflineAudioContext(2, Math.max(1, Math.ceil(seg * TAXA)), TAXA);
-  for (const a of proj.audios) { const b = sons[a.arquivo]?.buffer; if (!b) throw Error('som que falta: ' + a.nome); const n = c.createBufferSource(); n.buffer = b; n.connect(c.destination); n.start(a.inicio); }
-  return c.startRendering();
-}
 
 async function codificaSom(buf) {
   const cfg = { codec: 'mp4a.40.2', sampleRate: TAXA, numberOfChannels: 2, bitrate: 192000 };
@@ -50,6 +45,6 @@ export async function exportar(proj, personagens, sons, { avisa = () => {}, sina
   } finally { if (e.state !== 'closed') e.close(); }
   if (pedacos.length !== total) throw Error(`saíram ${pedacos.length} de ${total} quadros`);
   const faixas = [{ tipo: 'video', escala: proj.fps * 1000, passo: 1000, pedacos, config, largura: W, altura: H }];
-  if (proj.audios.length) faixas.push(await codificaSom(await mistura(proj, sons, total / proj.fps)));
+  if (proj.audios.length) faixas.push(await codificaSom(await misturaVideo(proj, sons, total / proj.fps, TAXA)));
   avisa(1); return mp4(faixas);
 }

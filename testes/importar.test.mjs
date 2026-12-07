@@ -109,4 +109,4 @@ test('transcrição vira legendas de até 3 palavras e corrigir o texto corrige 
   p = aplicar(p, 'mudarPalavra', { id: p.palavras.find(x => x.texto === 'tchau').id, texto: '' }); assert.equal(p.palavras.length, 7); assert.ok(!p.legendas.some(l => /tchau/.test(l.texto)));
   p = aplicar(p, 'opcao', { chave: 'legendas', valor: false }); assert.equal(estado(p, { problems: { poses: { a: {} }, padrao: 'a', boca: {}, olhos: {} } }, 1.4).legenda, null);
 });
-test('projeto da versão 2 abre na 3 com transcrição vazia e legendas ligadas', () => { const p = novoProjeto(); p.versao = 2; delete p.palavras; delete p.opcoes.legendas; const n = converter(p); assert.equal(n.versao, 3); assert.deepEqual(n.palavras, []); assert.equal(n.opcoes.legendas, true); assert.deepEqual(conferir(n), []); });
+test('projeto da versão 2 abre com transcrição vazia e legendas ligadas', () => { const p = novoProjeto(); p.versao = 2; delete p.palavras; delete p.opcoes.legendas; const n = converter(p); assert.equal(n.versao, 4); assert.deepEqual(n.palavras, []); assert.equal(n.opcoes.legendas, true); assert.deepEqual(conferir(n), []); });
