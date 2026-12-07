@@ -1,5 +1,5 @@
 # Programa novo (animação PNGTuber do Estúdio Problems)
-Feito do zero; não copie nada do Animador (LEGACY). Só neste computador: sem remoto e sem publicar até a dona pedir.
+Feito do zero; não copie nada do Animador (LEGACY). Nome: Projeto Aurora (BETA). Publicado em https://estudio.problemsraiz.workers.dev/aurora/ (repositório público problemsbloxcreate-lab/aurora, GitHub Pages pelo pages.yml): nunca ponha segredo. A ponte do Blender continua só no computador da pessoa.
 
 ## Mapa
 - `nomes.js`: todos os nomes, provisórios. Nenhum outro arquivo escreve o nome do programa.
