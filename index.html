@@ -43,5 +43,7 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
 <dialog id="janela"></dialog><div id="aviso" role="status"></div>
 <script type="module" src="tela/app.js"></script>
 <script>if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { const s = document.createElement('script'); s.src = '/estudio-conta.js'; s.defer = true; document.head.append(s); }</script>
+<script>/* SELO DA VERSÃO (pedido da dona, 07/12/2026): o mesmo do menu e do Cérebro, sempre no canto de baixo à direita, com "Histórico" ao lado */
+{ let n = 0; const poe = () => window.EstudioSuporte?.fixar ? window.EstudioSuporte.fixar({ historico: true }) : ++n < 40 && setTimeout(poe, 250); poe(); }</script>
 </body>
 </html>
