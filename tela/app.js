@@ -10,6 +10,7 @@ import { Guarda, nomePeloConteudo } from './guarda.js';
 import { exportar } from './exportar.js';
 import { ligarCenarios } from './cenarios.js';
 import { transcrever } from './transcrever.js';
+import { ligarPlayer } from './player.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, at = {}, ...f) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...f.filter(x => x != null)); return e; };
@@ -108,10 +109,14 @@ async function porVoz(f) {
 let toca = null;
 function tocar() {
   if (toca) return parar(); ctxAudio.resume(); if (t >= duracao(S.p) - .05) t = 0;
-  const ini = ctxAudio.currentTime + .05, t0 = t, nos = S.p.audios.flatMap(a => { const pos = t0 - a.inicio; if (pos >= a.duracao || !sons[a.arquivo]) return []; const n = ctxAudio.createBufferSource(); n.buffer = sons[a.arquivo].buffer; n.connect(ctxAudio.destination); n.start(ini + Math.max(0, -pos), Math.max(0, pos)); return [n]; });
+  const ini = ctxAudio.currentTime + .05, t0 = t, nos = S.p.audios.flatMap(a => { const pos = t0 - a.inicio; if (pos >= a.duracao || !sons[a.arquivo]) return []; const n = ctxAudio.createBufferSource(); n.buffer = sons[a.arquivo].buffer; n.connect(ganho); n.start(ini + Math.max(0, -pos), Math.max(0, pos)); return [n]; });
   toca = { nos }; poeTocar(true); const eu = toca, atraso = ctxAudio.outputLatency || 0;
   const passo = () => { if (toca !== eu) return; t = Math.max(t0, t0 + ctxAudio.currentTime - ini - atraso); if (t >= duracao(S.p)) { t = duracao(S.p); parar(); } pintaTempo(); if (toca === eu) requestAnimationFrame(passo); }; requestAnimationFrame(passo);
 }
+// ---------- player de tela cheia (só a prévia, como o do YouTube) ----------
+const ganho = ctxAudio.createGain(); ganho.connect(ctxAudio.destination);
+const vaiPara = (v, continuar) => { parar(); t = Math.min(duracao(S.p), Math.max(0, v)); pintaTempo(); if (continuar) tocar(); };
+const Pl = ligarPlayer({ pal: $('.pal'), canvas: $('#palco'), el, ganho, tocar: () => tocar(), tocando: () => !!toca, tempo: () => t, vai: vaiPara, dur: () => duracao(S.p), fps: () => S.p.fps, repinta: () => pintaTempo() });
 function parar() { if (!toca) return; for (const n of toca.nos) try { n.stop(); } catch { } toca = null; poeTocar(false); }
 function poeTocar(on) { const b = $('#tocar'); b.textContent = on ? '❚❚' : '▶'; b.ariaLabel = on ? 'Parar' : 'Tocar'; }
 
@@ -168,7 +173,7 @@ function seletorPers() {
 let listaPers = [];
 function janelaLegenda() { const ta = el('textarea', { className: 'campo', value: S.p.legendas.map(x => x.texto).join(' '), placeholder: 'Escreva aqui o que foi falado' }); janela('Legendas', [el('p', { textContent: 'O texto entra em blocos curtos nos trechos com voz. O tempo é aproximado: dá para arrastar depois. Refaz as poses e os cortes também.' }), ta], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Pôr legendas', onclick: tenta(async () => { S.faz('montarPelaVoz', { audio: S.p.audios[0].id, texto: ta.value }); fecha(); }) })]); }
 function pintaTempo() {
-  if (!S || aba !== 'editor') return; quadro($('#palco').getContext('2d'), S.p, personagens, estado(S.p, personagens, t)); $('#tempo').textContent = $('#tempo-m').textContent = tc(t); marcaPalavra(); const ag = $('.ag'), f = $('#faixas'); if (!ag) return; const x = 96 + px(t); ag.style.left = x + 'px'; if (toca && (x > f.scrollLeft + f.clientWidth - 60 || x < f.scrollLeft + 96)) f.scrollLeft = x - 160;
+  if (!S || aba !== 'editor') return; quadro($('#palco').getContext('2d'), S.p, personagens, estado(S.p, personagens, t)); Pl.pinta(); $('#tempo').textContent = $('#tempo-m').textContent = tc(t); marcaPalavra(); const ag = $('.ag'), f = $('#faixas'); if (!ag) return; const x = 96 + px(t); ag.style.left = x + 'px'; if (toca && (x > f.scrollLeft + f.clientWidth - 60 || x < f.scrollLeft + 96)) f.scrollLeft = x - 160;
   const P = personagens[S.p.elenco[0].personagem]; if ((poseAgora()?.pose || P.padrao) !== rapPose) pintaRapidas(P);
 }
 let semente = 1;
@@ -188,12 +193,12 @@ const pal = $('.pal'); pal.ondragover = e => { e.preventDefault(); pal.classList
 const solta = $('#s-poses'); solta.ondrop = e => { e.preventDefault(); Poses.recebe([...e.dataTransfer.files]); };
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault());
 $$('[data-aba-e]').forEach(b => b.onclick = () => { $$('[data-aba-e]').forEach(x => x.classList.toggle('on', x === b)); $('#e-trans').hidden = b.dataset.abaE !== 'trans'; $('#e-poses').hidden = b.dataset.abaE !== 'poses'; });
-$('#cheia').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('.pal').requestFullscreen?.();
+$('#cheia').onclick = () => Pl.alterna();
 $('#novo').onclick = tenta(novo); $('#busca').oninput = tenta(pintaLista); $('#tocar').onclick = tocar; $('#montar').onclick = montar; $('#exportar').onclick = exporta; $('#desfaz').onclick = () => S.desfaz(); $('#refaz').onclick = () => S.refaz();
 $('#proj-nome').onchange = tenta(async e => S.faz('renomear', { nome: e.target.value })); $('#proj-nome').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 const poeTema = v => { document.documentElement.dataset.tema = v; $('#tema').textContent = v === 'claro' ? 'Tema escuro' : 'Tema claro'; try { localStorage.setItem('ep-tema', v); } catch { } }; poeTema(document.documentElement.dataset.tema || 'escuro'); addEventListener('storage', e => { if (e.key === 'ep-tema') poeTema(e.newValue === 'claro' ? 'claro' : 'escuro'); }); $('#tema').onclick = () => poeTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro');
 addEventListener('keydown', e => {
-  if (aba !== 'editor' || !S || $('#janela').open || /INPUT|TEXTAREA/.test(e.target.tagName) && !['checkbox', 'range'].includes(e.target.type)) return; const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), P = personagens[S.p.elenco[0].personagem];
+  if (aba !== 'editor' || !S || $('#janela').open || /INPUT|TEXTAREA/.test(e.target.tagName) && !['checkbox', 'range'].includes(e.target.type)) return; if (Pl.tecla(e)) return; const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), P = personagens[S.p.elenco[0].personagem];
   if (c && k === 'z') { e.preventDefault(); parar(); e.shiftKey ? S.refaz() : S.desfaz(); } else if (c && k === 'y') { e.preventDefault(); parar(); S.refaz(); } else if (c || e.altKey) return;
   else if (k === ' ') { e.preventDefault(); tocar(); } else if (k === 'escape') { sel = null; pintaEditor(); } else if (/^[1-9]$/.test(k) && Object.keys(P.poses)[k - 1]) usaPose(Object.keys(P.poses)[k - 1]);
   else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); parar(); t = Math.min(duracao(S.p), Math.max(0, (Math.round(t * S.p.fps) + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 10 : 1)) / S.p.fps)); pintaTempo(); }

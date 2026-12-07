@@ -4,7 +4,7 @@ Feito do zero; não copie nada do Animador (LEGACY). Nome: Projeto Aurora (BETA)
 ## Mapa
 - `nomes.js`: todos os nomes, provisórios. Nenhum outro arquivo escreve o nome do programa.
 - `nucleo/`: miolo sem tela (navegador e Node). `projeto` (formato e conferência), `comandos` (única porta de mudança), `voz` (som vira pose, boca e corte), `estado` (o que aparece no tempo t), `psd` + `compor` + `organizar` (PSD ou PNG vira personagem), `zip`.
-- `tela/`: `app` (liga tudo), `desenho` (um quadro), `exportar` + `mp4` (vídeo), `poses` (aba Camarim), `transcrever` + `transcrever-trabalho` (fala vira texto no navegador, com o Whisper gratuito baixado uma vez de fora), `importar` (PSD e PNG), `guarda` (salvar; a nuvem troca só este arquivo).
+- `tela/`: `app` (liga tudo), `desenho` (um quadro), `exportar` + `mp4` (vídeo), `poses` (aba Camarim), `player` (tela cheia como o YouTube, só a prévia), `transcrever` + `transcrever-trabalho` (fala vira texto no navegador, com o Whisper gratuito baixado uma vez de fora), `importar` (PSD e PNG), `guarda` (salvar; a nuvem troca só este arquivo).
 - `ponte/`: liga o navegador ao Blender do computador, porta 8936 (`npm run ponte`). `achar` (quais Blenders há), `trabalho` + `render.py` (render quadro a quadro, pausa e retomada), `cena.py` (traz uma cópia e lê câmeras e quadros; nunca salva o original), `ponte` (atende a tela). `tela/cenarios` mostra tudo.
 - `personagens/<id>/personagem.json`: camadas, poses, olhos e bocas.
 - `ferramentas/`: `servidor` (abrir), `ia` (comandos sem tela), `personagem-problems` (refaz o personagem.json).
