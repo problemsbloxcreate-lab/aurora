@@ -4,7 +4,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import * as B from './achar.mjs'; import { Trabalho, ATIVOS, opcoes } from './trabalho.mjs';
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), PORTA = +process.env.PONTE_PORTA || 8936;
 const PASTA = path.resolve(process.env.PONTE_PASTA || path.join(AQUI, '../saida/ponte')), CEN = path.join(PASTA, 'cenarios'), REN = path.join(PASTA, 'renders'), AJ = path.join(PASTA, 'ajustes.json'), LEI = path.join(PASTA, 'leituras.json');
-const ORIGENS = (process.env.PONTE_ORIGENS || 'http://127.0.0.1:8935,http://localhost:8935').split(',');
+const ORIGENS = (process.env.PONTE_ORIGENS || 'http://127.0.0.1:8935,http://localhost:8935,https://estudio.problemsraiz.workers.dev').split(',');
 fs.mkdirSync(CEN, { recursive: true }); fs.mkdirSync(REN, { recursive: true });
 const le = (f, p) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return p; } };
 const aj = { blender: null, extras: [], abertos: {}, ...le(AJ, {}) }, guarda = () => fs.writeFileSync(AJ, JSON.stringify(aj));
@@ -90,7 +90,7 @@ http.createServer(async (q, r) => {
   const o = q.headers.origin;
   if (![`127.0.0.1:${PORTA}`, `localhost:${PORTA}`].includes(q.headers.host) || !ORIGENS.includes(o)) { r.statusCode = 403; return r.end(); }
   r.setHeader('access-control-allow-origin', o); r.setHeader('vary', 'origin'); r.setHeader('cache-control', 'no-store');
-  if (q.method === 'OPTIONS') { r.setHeader('access-control-allow-headers', 'content-type'); r.setHeader('access-control-allow-methods', 'GET, POST'); r.statusCode = 204; return r.end(); }
+  if (q.method === 'OPTIONS') { r.setHeader('access-control-allow-headers', 'content-type'); r.setHeader('access-control-allow-methods', 'GET, POST'); if (q.headers['access-control-request-private-network']) r.setHeader('access-control-allow-private-network', 'true'); r.statusCode = 204; return r.end(); }
   const json = (c, x) => { r.statusCode = c; r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(x)); };
   try {
     const u = new URL(q.url, 'http://x').pathname.split('/').filter(Boolean);

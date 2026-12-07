@@ -3,15 +3,22 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title></title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script>
+// mora no endereço único do Estúdio; quem abrir a cópia do GitHub Pages vai para lá
+if (location.hostname === 'problemsbloxcreate-lab.github.io') location.replace('https://estudio.problemsraiz.workers.dev/aurora/' + location.pathname.replace(/^\/aurora\/?/, '') + location.search + location.hash);
+try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') === 'claro' ? 'claro' : 'escuro'; } catch { }
+</script>
+<!-- login do Google do menu (só no site; aberto direto neste computador, para testes, fica sem login) -->
+<script>if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) document.write('<script src="/estudio-login.js"><\/script>');</script>
 <link rel="stylesheet" href="tela/estilo.css">
 </head>
 <body>
 <header>
-  <button class="logo" data-ir="inicio"><span class="ic" data-nome="sigla"></span><span><b data-nome="programa" data-maiusculas></b><small data-nome="estudio"></small></span></button>
+  <button class="logo" data-ir="inicio"><span class="ic" data-estudio-icone="au"><span data-nome="sigla"></span></span><span><b><span data-nome="programa" data-maiusculas></span> <i class="selo" data-nome="selo"></i></b><small data-nome="estudio"></small></span></button>
   <span class="proj" id="proj" hidden><input id="proj-nome" aria-label="Nome do projeto" maxlength="120"><span id="salvo"></span></span>
   <div class="esp"></div><nav class="seg" id="abas"></nav><div class="esp"></div>
-  <button class="bt" id="tema">Tema claro</button><button class="bt p" id="exportar" hidden>Exportar</button>
+  <button class="bt" id="tema">Tema claro</button><button class="bt p" id="exportar" hidden>Exportar</button><span data-estudio-conta></span>
 </header>
 <main>
   <section id="s-inicio"><div class="lin"><h1 data-nome="inicio"></h1><div class="esp"></div><input class="campo bus" id="busca" placeholder="Buscar projeto" aria-label="Buscar projeto"><button class="bt p" id="novo">Novo projeto</button></div><div class="gr" id="lista"></div></section>
@@ -34,5 +41,6 @@
 <input type="file" id="arq-voz" accept="audio/*,video/mp4" hidden>
 <dialog id="janela"></dialog><div id="aviso" role="status"></div>
 <script type="module" src="tela/app.js"></script>
+<script>if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { const s = document.createElement('script'); s.src = '/estudio-conta.js'; s.defer = true; document.head.append(s); }</script>
 </body>
 </html>
