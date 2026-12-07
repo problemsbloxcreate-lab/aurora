@@ -17,7 +17,8 @@ async function para16k(buffer) {
 export async function transcrever(buffer, anda = () => { }) {
   anda('Preparando o áudio…', null);
   const audio = await para16k(buffer);
-  trabalhador ??= new Worker(new URL('./transcrever-trabalho.js', import.meta.url), { type: 'module' });
+  // no site, o trabalhador aberto pelo endereço não conseguia baixar o modelo ("Failed to fetch"); aberto a partir de uma cópia (blob) funciona
+  if (!trabalhador) { const txt = await (await fetch(new URL('./transcrever-trabalho.js', import.meta.url))).text(); trabalhador = new Worker(URL.createObjectURL(new Blob([txt], { type: 'text/javascript' })), { type: 'module' }); }
   return new Promise((ok, erro) => {
     trabalhador.onmessage = ({ data: d }) => {
       if (d.baixando) anda(`Baixando o modelo de fala (${Math.round(d.feito / 1e6)} de ${Math.round(d.total / 1e6)} MB) · só na primeira vez`, d.feito / d.total);
