@@ -1,21 +1,10 @@
 // ABA CENÁRIOS: conversa com a ponte (ponte/ponte.mjs) e mostra o que o Blender está fazendo.
-// Sem ponte, guia a pessoa: baixar (um .zip feito aqui mesmo), dois cliques em "Ligar a ponte", voltar. Sem Blender, mostra onde baixar.
-import { zip } from '../nucleo/zip.js';
+// Sem ponte, guia a pessoa: copiar um comando, colar no Win+R, voltar. Sem Blender, mostra onde baixar.
+// Por que um comando e não um .zip: o Controle de Aplicativo Inteligente do Windows bloqueia .bat baixado pelo navegador (sem "executar assim mesmo").
 import { ic, BLENDER } from './icones.js';
 import { menu } from './menu.js';
 const PONTE = 'http://127.0.0.1:8936', ATIVOS = ['abrindo', 'rodando', 'pausando'], VERSAO_PONTE = 2;
-const ARQS = ['Ligar a ponte.bat', 'ponte/ligar.ps1', 'ponte/ponte.mjs', 'ponte/achar.mjs', 'ponte/trabalho.mjs', 'ponte/cena.py', 'ponte/render.py', 'ponte/cubo.py'];
-const LEIA = `PONTE DO PROJETO AURORA
-A ponte deixa o site usar o Blender deste computador (render escondido, abrir e salvar cenários). Ela só atende este computador.
-
-1. Extraia esta pasta para um lugar fixo (por exemplo, Documentos).
-2. Dê 2 cliques em "Ligar a ponte". Se o Windows perguntar, clique em Executar.
-   Na primeira vez ela baixa o Node oficial (nodejs.org, uns 30 MB), uma vez só.
-3. Volte ao site, aba Cenários.
-
-Atualizar ou consertar: baixe de novo pelo site e extraia por cima desta pasta. Os cenários ficam em saida\ponte.
-Erros: saida\ponte\ponte.log
-`;
+export const COMANDO = 'powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://problemsbloxcreate-lab.github.io/aurora/ponte/instalar.ps1 | iex"';
 export const nomeBlender = b => `Blender ${b.versao} · ${b.origem}`;
 export const tempo = s => { if (s == null) return ''; s = Math.max(1, Math.ceil(s)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`; };
 export function frase(r) {
@@ -49,25 +38,20 @@ export function ligarCenarios({ $, el, aviso, tenta, janela, fecha }) {
     const r = c?.render, nova = c?.mini && (r?.ultimo == null || c.infoEm > r.em && !ATIVOS.includes(r.estado)), url = !c ? '' : nova ? `/mini/${c.id}?${c.infoEm}` : r?.ultimo != null ? `/quadro/${r.id}/${r.ultimo}` : ''; if (url === imgDe) return; imgDe = url; const i = $('#cen-img');
     if (!url) { i.hidden = true; return; } try { const s = await imagem(url); if (imgDe === url) { i.hidden = !s; if (s) i.src = s; } } catch {}
   }
-  /** Monta o .zip da ponte com os arquivos publicados junto com o site (os .bat e .ps1 com quebra de linha do Windows). */
-  async function baixarPonte() {
-    aviso('Preparando a ponte…'); const enc = new TextEncoder(), crlf = t => t.replace(/\r?\n/g, '\r\n');
-    const l = await Promise.all(ARQS.map(async a => { const r = await fetch(new URL('../' + a, import.meta.url), { cache: 'no-store' }); if (!r.ok) throw Error('Não consegui preparar a ponte. Tente de novo.');
-      let t = await r.text(); if (/\.(bat|ps1)$/.test(a)) t = crlf(t); if (a.endsWith('.ps1') && !t.startsWith('\ufeff')) t = '\ufeff' + t; return { nome: 'Ponte do Aurora/' + a, dados: enc.encode(t) }; }));
-    l.push({ nome: 'Ponte do Aurora/LEIA-ME.txt', dados: enc.encode(crlf(LEIA)) });
-    const u = URL.createObjectURL(zip(l)); el('a', { href: u, download: 'Ponte do Aurora.zip' }).click(); setTimeout(() => URL.revokeObjectURL(u), 60e3);
-  }
+  /** Copia o comando que instala (ou atualiza) e liga a ponte. */
+  async function copiaComando() { try { await navigator.clipboard.writeText(COMANDO); aviso('Comando copiado. Agora: tecla Windows + R, Ctrl+V e Enter.'); } catch { aviso('Não consegui copiar: selecione o comando e copie com Ctrl+C.', true); } }
+  const caixaComando = () => el('div', { className: 'pg-cmd' }, el('code', { textContent: COMANDO }), bt('Copiar', copiaComando, 'p'));
   const logo = () => { const s = el('span', { className: 'pg-ic' }); s.innerHTML = BLENDER; return s; };
   const passo = (n, tit, txt, ...x) => el('li', {}, el('span', { className: 'pg-n', textContent: n }), el('div', {}, el('b', { textContent: tit }), el('p', { textContent: txt }), ...x));
   const ajuda = itens => el('details', { className: 'pg-ajuda' }, el('summary', { textContent: 'Não funcionou?' }), el('ul', {}, ...itens.map(t => el('li', { textContent: t }))));
   /** Sem ponte: o passo a passo para baixar, ligar e voltar. Quando a ponte responder, a tela muda sozinha. */
   function guia(raiz) {
     raiz.replaceChildren(el('div', { className: 'pg' }, logo(), el('h1', { textContent: 'Ligue a ponte do Blender' }), el('p', { className: 'fraco', textContent: 'A ponte deixa este site usar o Blender do seu computador. Ela só atende este computador.' }),
-      el('ol', { className: 'pg-passos' }, passo(1, 'Baixe a ponte', 'Um .zip pequeno, feito agora pelo site.', bt('Baixar a ponte', baixarPonte, 'p')),
-        passo(2, 'Extraia e dê 2 cliques em "Ligar a ponte"', 'Botão direito no .zip › Extrair tudo. Se o Windows perguntar, clique em Executar. Na primeira vez ela baixa o Node oficial sozinha (uma vez só).'),
+      el('ol', { className: 'pg-passos' }, passo(1, 'Copie o comando', 'Ele instala a ponte e já liga. Serve também para atualizar ou consertar.', caixaComando()),
+        passo(2, 'Aperte a tecla Windows + R, cole (Ctrl+V) e aperte Enter', 'Abre uma janela azul por alguns segundos. Na primeira vez ela baixa o Node oficial sozinha (uns 30 MB, uma vez só) e avisa quando terminar.'),
         passo(3, 'Volte aqui', 'A tela muda sozinha quando a ponte responder. Se o navegador pedir acesso à rede local, clique em Permitir.', bt('Já liguei: procurar de novo', () => abre(true)))),
-      ajuda(['Dê 2 cliques em "Ligar a ponte" de novo: se ela já estiver ligada, ela avisa.', 'Baixe a ponte de novo e extraia por cima da pasta antiga: isso conserta e atualiza, e os cenários continuam lá.',
-        'Ligou e a tela não mudou: veja se o navegador não bloqueou o acesso à rede local (no cadeado, ao lado do endereço).', 'Deu erro ao ligar: o motivo fica no arquivo saida\\ponte\\ponte.log, dentro da pasta da ponte.'])));
+      ajuda(['Já instalou antes e só desligou: dê 2 cliques em "Ligar a ponte", na pasta %LOCALAPPDATA%\\Ponte do Aurora (ou cole o comando de novo).', 'Cole o comando de novo: ele troca os arquivos, conserta e atualiza; os cenários continuam lá.',
+        'Ligou e a tela não mudou: veja se o navegador não bloqueou o acesso à rede local (no cadeado, ao lado do endereço).', 'Deu erro ao ligar: o motivo fica em saida\\ponte\\ponte.log, dentro da pasta da ponte.'])));
   }
   /** Ponte ligada, mas sem Blender neste computador. */
   function semBlender(raiz) {
@@ -76,10 +60,10 @@ export function ligarCenarios({ $, el, aviso, tenta, janela, fecha }) {
         passo(2, 'Procure de novo', 'Depois de instalar, a ponte acha sozinha.', bt('Procurar de novo', () => pede('procurar'))),
         passo(3, 'Está em outra pasta?', 'Aponte onde fica o blender.exe.', bt('Escolher o local', () => pede('local')))), el('div', { className: 'lin' }, botaoPonte())));
   }
-  const velha = () => (d.versao || 1) < VERSAO_PONTE ? el('div', { className: 'pg-velha', role: 'status' }, ic('baixar', 16), el('span', { textContent: 'Há uma ponte nova. Baixe e extraia por cima da pasta antiga, depois ligue de novo.' }), bt('Baixar', baixarPonte, 'p')) : null;
+  const velha = () => (d.versao || 1) < VERSAO_PONTE ? el('div', { className: 'pg-velha', role: 'status' }, ic('baixar', 16), el('span', { textContent: 'Há uma ponte nova. Copie o comando e cole no Win+R (tecla Windows + R) para atualizar.' }), bt('Copiar o comando', copiaComando, 'p')) : null;
   const botaoPonte = () => el('button', { className: 'bt', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); menu({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 4 }, [
     { t: 'Ligar junto com o Windows', ic: d.comWindows ? 'check' : null, off: !d.podeIniciar, f: tenta(async () => { await pede('comWindows', { ligar: !d.comWindows }); aviso(d.comWindows ? 'A ponte não liga mais sozinha.' : 'A ponte vai ligar junto com o Windows.'); }) },
-    { t: 'Baixar a ponte de novo', ic: 'baixar', f: tenta(baixarPonte) }, '-', { t: 'Desligar a ponte', ic: 'sair', perigo: true, f: tenta(() => pede('desligar')) }]); } }, ic('ajustes', 15), 'Ponte');
+    { t: 'Copiar o comando de atualizar', ic: 'copiar', f: tenta(copiaComando) }, '-', { t: 'Desligar a ponte', ic: 'sair', perigo: true, f: tenta(() => pede('desligar')) }]); } }, ic('ajustes', 15), 'Ponte');
   function pinta() {
     const raiz = $('#s-cenarios');
     if (!ligada) { imgDe = ''; if (ligada === false) return guia(raiz); raiz.replaceChildren(el('div', { className: 'vem' }, el('b', { textContent: 'Procurando a ponte do Blender…' }))); return; }

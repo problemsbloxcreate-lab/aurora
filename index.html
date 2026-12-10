@@ -14,14 +14,16 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
 <link rel="stylesheet" href="tela/estilo.css">
 </head>
 <body>
-<header>
-  <button class="logo" data-ir="inicio"><span class="ic" data-estudio-icone="au"><span data-nome="sigla"></span></span><span><b><span data-nome="programa"></span> <i class="selo" data-nome="selo"></i></b><small data-nome="estudio"></small></span></button>
-  <span class="proj" id="proj" hidden><input id="proj-nome" aria-label="Nome do projeto" maxlength="120"><span id="salvo"></span></span>
-  <div class="esp"></div>
-  <button class="bi" id="tema" title="Tema" aria-label="Trocar tema"></button><button class="bt p" id="exportar" hidden><i data-ic="exportar"></i>Exportar</button><span data-estudio-conta></span>
-</header>
+
 <div class="corpo">
 <nav class="trilho" id="trilho" aria-label="Programas"></nav>
+<div class="area">
+<header>
+  <!-- ILHAS nos cantos (dona, 10/12/2026): sem barra de ponta a ponta e sem o nome do programa (o Au fica na coluna). Esquerda: o projeto aberto, só quando há. Direita: tema, Exportar (no editor) e a conta. -->
+  <div class="ilha" id="proj" hidden><input id="proj-nome" aria-label="Nome do projeto" maxlength="120"><span id="salvo"></span></div>
+  <div class="esp"></div>
+  <div class="ilha"><button class="bi" id="tema" title="Tema" aria-label="Trocar tema"></button><button class="bt p" id="exportar" hidden><i data-ic="exportar"></i>Exportar</button><span data-estudio-conta></span></div>
+</header>
 <main>
   <!-- LOBBY: criar, projetos e personagens -->
   <section id="s-inicio"><div class="lobby">
@@ -54,6 +56,7 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
   <section id="s-cenarios"></section>
   <section id="s-efeitos"><div class="vem"><b data-nome="efeitos"></b><span>Chega na etapa 5, com brilho, desfoque e os outros.</span></div></section>
 </main>
+</div>
 </div>
 <input type="file" id="arq-voz" accept="audio/*,video/mp4" hidden><input type="file" id="arq-som" accept="audio/*" multiple hidden><input type="file" id="arq-midia" accept="image/*,video/*,audio/*" multiple hidden>
 <dialog id="janela"></dialog><aside class="painel" id="painel" hidden></aside><div id="aviso" role="status"></div>

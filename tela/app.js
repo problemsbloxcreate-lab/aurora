@@ -44,10 +44,10 @@ const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha });
 // ---------- coluna dos programas ----------
 const sigla = (t, cl) => el('span', { className: 'tr-ic ' + cl, textContent: t });
 function pintaTrilho() {
-  const item = (v, icone, nome) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), 'data-ir': v, title: nome, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
-  const au = el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), bl = el('span', { className: 'tr-ic bl' }); bl.innerHTML = BLENDER;
+  const item = (v, icone, nome, dica = nome) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), 'data-ir': v, title: dica, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
+  const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })), bl = el('span', { className: 'tr-ic bl' }); bl.innerHTML = BLENDER;
   const ed = el('span', { className: 'tr-ic ed' }); if (ultimaMiniatura) ed.style.backgroundImage = `url("${ultimaMiniatura}")`; else ed.append(ic('editor', 20));
-  $('#trilho').replaceChildren(...[item('inicio', au, NOMES.inicio), item('poses', sigla('Ca', 'ca'), NOMES.poses), S ? item('editor', ed, NOMES.editor) : null, item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', 'ef'), NOMES.efeitos),
+  $('#trilho').replaceChildren(...[item('inicio', au, NOMES.inicio, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', sigla('Ca', 'ca'), NOMES.poses), S ? item('editor', ed, NOMES.editor) : null, item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', 'ef'), NOMES.efeitos),
     el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' }))].filter(Boolean));
 }
 // painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
