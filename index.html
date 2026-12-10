@@ -15,19 +15,19 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
 </head>
 <body>
 <header>
-  <button class="logo" data-ir="inicio"><span class="ic" data-estudio-icone="au"><span data-nome="sigla"></span></span><span><b><span data-nome="programa" data-maiusculas></span> <i class="selo" data-nome="selo"></i></b><small data-nome="estudio"></small></span></button>
+  <button class="logo" data-ir="inicio"><span class="ic" data-estudio-icone="au"><span data-nome="sigla"></span></span><span><b><span data-nome="programa"></span> <i class="selo" data-nome="selo"></i></b><small data-nome="estudio"></small></span></button>
   <span class="proj" id="proj" hidden><input id="proj-nome" aria-label="Nome do projeto" maxlength="120"><span id="salvo"></span></span>
-  <div class="esp"></div><nav class="seg" id="abas"></nav><div class="esp"></div>
+  <div class="esp"></div>
   <button class="bi" id="tema" title="Tema" aria-label="Trocar tema"></button><button class="bt p" id="exportar" hidden><i data-ic="exportar"></i>Exportar</button><span data-estudio-conta></span>
 </header>
+<div class="corpo">
+<nav class="trilho" id="trilho" aria-label="Programas"></nav>
 <main>
-  <!-- LOBBY: começar, projetos recentes, personagens e atalhos -->
+  <!-- LOBBY: criar, projetos e personagens -->
   <section id="s-inicio"><div class="lobby">
     <div class="lb-meio">
       <div class="lb-topo"><h1>Projetos</h1><div class="esp"></div>
-        <button class="cm" id="novo" title="Short vertical 9:16, 1080 × 1920"><span class="cm-f"><i data-ic="short" data-tam="20"></i></span><span><b>Short</b><small>9:16</small></span></button>
-        <button class="cm" id="novo-video" title="Vídeo deitado 16:9, 1920 × 1080"><span class="cm-f"><i data-ic="video" data-tam="20"></i></span><span><b>Vídeo</b><small>16:9</small></span></button>
-        <button class="cm" id="novo-voz" title="Escolha o áudio: as poses e os cortes entram sozinhos"><span class="cm-f"><i data-ic="voz" data-tam="20"></i></span><span><b>Pela voz</b><small>Short pronto</small></span></button>
+        <button class="bt p" id="criar"><i data-ic="mais" data-tam="16"></i>Criar animação</button>
       </div>
       <div class="lin"><nav class="seg" id="onde" aria-label="Onde estão os projetos"></nav><div class="esp"></div><label class="bus-c"><i data-ic="busca" data-tam="15"></i><input class="campo bus" id="busca" placeholder="Buscar projeto" aria-label="Buscar projeto"></label><select class="campo ord" id="ordem" aria-label="Ordenar"><option value="mudado">Mais recentes</option><option value="nome">Nome</option><option value="criado">Criados primeiro</option></select></div>
       <div class="pastas" id="pastas"></div>
@@ -35,17 +35,10 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
     </div>
     <aside class="lb-lado">
       <div class="lb-cx"><div class="lin"><h3><i data-ic="camarim" data-tam="15"></i>Personagens</h3><div class="esp"></div><button class="lk" data-ir="poses">Camarim</button></div><div id="lb-pers"></div></div>
-      <div class="lb-cx"><h3><i data-ic="teclado" data-tam="15"></i>Atalhos do editor</h3>
-        <div class="at-g"><h4>Tocar</h4><dl class="atalhos"><dt><kbd>Espaço</kbd></dt><dd>Tocar e parar</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Um quadro · Shift: dez</dd><dt><kbd>Home</kbd><kbd>End</kbd></dt><dd>Início e fim</dd><dt><kbd>F</kbd></dt><dd>Tela cheia</dd></dl></div>
-        <div class="at-g"><h4>Editar</h4><dl class="atalhos"><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Pose na agulha</dd><dt><kbd>S</kbd></dt><dd>Dividir na agulha</dd><dt><kbd>Del</kbd></dt><dd>Apagar o bloco</dd><dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Desfazer · Ctrl Y refaz</dd><dt><kbd>Esc</kbd></dt><dd>Tirar a seleção</dd></dl></div>
-        <p class="fraco">Botão direito em projetos, poses e blocos abre mais opções.</p></div>
-    </aside>
+</aside>
   </div></section>
-  <!-- CAMARIM: poses prontas e camarim de testes -->
-  <section id="s-poses">
-    <aside class="pn cam-l"><div class="cam-t"><h3>Personagens</h3><div class="esp"></div><span id="add-pers"></span></div><div id="pers"></div></aside>
-    <div class="cp" id="solta-pers"><div class="bar" id="barra-poses"></div><div class="cam-corpo" id="cam-corpo"></div></div>
-  </section>
+  <!-- CAMARIM: lista de personagens; clicar num abre a página dele (Poses, Provador, Padrões) -->
+  <section id="s-poses"></section>
   <!-- EDITOR: áreas no jeito do Blender, linha do tempo no jeito do Premiere -->
   <section id="s-editor"><div class="cp">
     <div class="meio">
@@ -61,8 +54,9 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
   <section id="s-cenarios"></section>
   <section id="s-efeitos"><div class="vem"><b data-nome="efeitos"></b><span>Chega na etapa 5, com brilho, desfoque e os outros.</span></div></section>
 </main>
+</div>
 <input type="file" id="arq-voz" accept="audio/*,video/mp4" hidden><input type="file" id="arq-som" accept="audio/*" multiple hidden><input type="file" id="arq-midia" accept="image/*,video/*,audio/*" multiple hidden>
-<dialog id="janela"></dialog><div id="aviso" role="status"></div>
+<dialog id="janela"></dialog><aside class="painel" id="painel" hidden></aside><div id="aviso" role="status"></div>
 <script type="module" src="tela/app.js"></script>
 <script>if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { const s = document.createElement('script'); s.src = '/estudio-conta.js'; s.defer = true; document.head.append(s); }</script>
 <script>/* SELO DA VERSÃO (pedido da dona, 07/12/2026): o mesmo do menu e do Cérebro, sempre no canto de baixo à direita, com "Histórico" ao lado */

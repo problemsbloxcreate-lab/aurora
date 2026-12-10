@@ -13,15 +13,18 @@ import { transcrever } from './transcrever.js';
 import { ligarPlayer } from './player.js';
 import { montaMistura, misturaCrua } from './mistura.js';
 import * as Som from '../nucleo/som.js';
-import { ic, btIc, poeIcones } from './icones.js';
+import { ic, btIc, poeIcones, BLENDER } from './icones.js';
 import * as Midia from './midia.js';
 import { menu } from './menu.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, at = {}, ...f) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...f.filter(x => x != null)); return e; };
 let AUTOR = 'Neste computador'; // com o login do Estúdio vira o nome da pessoa (quem mexeu por último)
-addEventListener('estudio-perfil', e => { if (e.detail?.nome) { AUTOR = e.detail.nome; if (S) S.ctx.autor = AUTOR; } });
-const VOZ_COR = '#358a5a', ABAS = ['inicio', 'poses', 'editor', 'cenarios', 'efeitos'], IC_ABA = { inicio: 'projetos', poses: 'camarim', editor: 'editor', cenarios: 'cenarios', efeitos: 'efeitos' };
+let ADM = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const usaPerfil = p => { if (!p) return; if (p.nome) { AUTOR = p.nome; if (S) S.ctx.autor = AUTOR; } ADM = !!p.adm; if (aba === 'poses') pintaPoses(); };
+document.addEventListener('estudio-perfil', e => usaPerfil(e.detail));
+{ let n = 0; const pega = () => window.EstudioConta?.perfil ? window.EstudioConta.perfil().then(usaPerfil, () => {}) : ++n < 40 && setTimeout(pega, 250); setTimeout(pega, 0); }
+const VOZ_COR = '#358a5a';
 const personagens = {}, sons = {}, ctxAudio = new AudioContext();
 let S = null, aba = 'inicio', t = 0, sel = null, escala = 90, salvar = 0, ultimaMiniatura = null;
 
@@ -38,11 +41,34 @@ const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toF
 
 const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha });
 
+// ---------- coluna dos programas ----------
+const sigla = (t, cl) => el('span', { className: 'tr-ic ' + cl, textContent: t });
+function pintaTrilho() {
+  const item = (v, icone, nome) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), 'data-ir': v, title: nome, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
+  const au = el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), bl = el('span', { className: 'tr-ic bl' }); bl.innerHTML = BLENDER;
+  const ed = el('span', { className: 'tr-ic ed' }); if (ultimaMiniatura) ed.style.backgroundImage = `url("${ultimaMiniatura}")`; else ed.append(ic('editor', 20));
+  $('#trilho').replaceChildren(...[item('inicio', au, NOMES.inicio), item('poses', sigla('Ca', 'ca'), NOMES.poses), S ? item('editor', ed, NOMES.editor) : null, item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', 'ef'), NOMES.efeitos),
+    el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' }))].filter(Boolean));
+}
+// painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
+function painelD(titulo, ...corpo) {
+  const p = $('#painel'); p.replaceChildren(el('div', { className: 'pa-topo' }, el('h2', { textContent: titulo }), el('button', { className: 'x', title: 'Fechar', ariaLabel: 'Fechar', onclick: fechaPainel }, ic('x', 14))), el('div', { className: 'pa-corpo' }, ...corpo));
+  p.hidden = false; p.classList.remove('sai'); requestAnimationFrame(() => p.classList.add('on'));
+}
+function fechaPainel() { const p = $('#painel'); if (p.hidden) return; p.classList.remove('on'); p.classList.add('sai'); setTimeout(() => { if (p.classList.contains('sai')) p.hidden = true; }, 200); }
+const ATALHOS = [['Tocar', [[['Espaço'], 'Tocar e parar'], [['←', '→'], 'Um quadro · com Shift, dez'], [['Home', 'End'], 'Início e fim'], [['F'], 'Tela cheia']]],
+  ['Editar', [[['1', '9'], 'Pose na agulha'], [['S'], 'Dividir na agulha'], [['Del'], 'Apagar o bloco'], [['Ctrl', 'Z'], 'Desfazer · Ctrl Y refaz'], [['Esc'], 'Tirar a seleção']]],
+  ['Provador', [[['F'], 'Enquadrar'], [['+', '−'], 'Aproximar e afastar'], [['Esc'], 'Tirar a seleção']]], ['Geral', [[['?'], 'Abrir os atalhos']]]];
+function atalhos() {
+  painelD('Atalhos', ...ATALHOS.map(([g, l]) => el('div', { className: 'at-g' }, el('h4', { textContent: g }), el('dl', { className: 'atalhos' }, ...l.flatMap(([ks, t]) => [el('dt', {}, ...ks.flatMap((k, i) => [i ? (ks.length === 2 && /^\d$/.test(k) ? '–' : ' ') : null, el('kbd', { textContent: k })]).filter(Boolean)), el('dd', { textContent: t })])))),
+    el('p', { className: 'fraco', textContent: 'Botão direito em projetos, personagens, poses e blocos abre mais opções.' }));
+}
+
 // ---------- abas ----------
 function ir(v) {
   if (['editor'].includes(v) && !S) { aviso('Abra ou crie um projeto primeiro.'); v = 'inicio'; }
   if (v !== 'editor') parar();
-  aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); $$('#abas button').forEach(b => { b.classList.toggle('on', b.dataset.ir === v); b.setAttribute('aria-current', b.dataset.ir === v); });
+  aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); pintaTrilho();
   $('#proj').hidden = v === 'inicio' || !S; $('#exportar').hidden = v !== 'editor';
   if (v === 'inicio') pintaLista(); if (v === 'poses') pintaPoses(); if (v === 'cenarios') Cen.abre(); if (v === 'editor') Guarda.personagens().then(l => { listaPers = l.map(r => [r.id, r.nome]); pintaEditor(); });
   if (v === 'editor' && S) tenta(async () => { for (const a of S.p.audios) await carregaSom(a.arquivo); })();
@@ -94,8 +120,8 @@ async function pintaLista() {
   pintaPersonagens();
 }
 async function pintaPersonagens() {
-  const regs = await Guarda.personagens(), ls = [{ id: 'problems', nome: personagens.problems.nome }, ...regs];
-  $('#lb-pers').replaceChildren(...await Promise.all(ls.map(async r => { const P = personagens[r.id] ??= await obtem(r.id), c = el('canvas', { width: 120, height: 120 }); Poses.recorte(c, P, Poses.daPose(P, P.padrao), Poses.caixaRosto(P)); return el('button', { className: 'lp', title: 'Abrir ' + r.nome + ' no Camarim', onclick: tenta(async () => { await Poses.escolher(r.id); ir('poses'); }) }, c, el('span', { textContent: r.nome })); })));
+  const esc = await Guarda.escondidos(), ls = [{ id: 'problems' }, ...await Guarda.personagens()].filter(r => !esc.includes(r.id));
+  $('#lb-pers').replaceChildren(...await Promise.all(ls.map(async r => { const P = personagens[r.id] ??= await obtem(r.id), c = el('canvas', { width: 120, height: 120 }); Poses.recorte(c, P, Poses.daPose(P, P.padrao), Poses.caixaRosto(P)); return el('button', { className: 'lp', title: 'Abrir ' + P.nome + ' no Camarim', onclick: tenta(async () => { await Poses.escolher(r.id); ir('poses'); }) }, c, el('span', { textContent: P.nome })); })));
 }
 async function comeca(p) {
   p = converter(p);
@@ -107,11 +133,30 @@ async function comeca(p) {
   S = new Sessao(p, { personagens, sons, autor: AUTOR }); t = 0; sel = null; S.ouvir.add(q => { if (toca && ['mixer', 'mudarAudio', 'audio', 'tirarAudio', 'opcao'].includes(q)) { const v = t; parar(); t = v; tocar(); } agendaSalvar(); if (sel && !item()) sel = null; pintaEditor(); }); $('#proj-nome').value = p.nome; $('#salvo').textContent = 'Salvo neste computador';
 }
 const abrir = async id => { await salvaJa(); const r = await Guarda.abrir(id); if (!r) throw Error('projeto não encontrado'); await comeca(r.p); ir('editor'); };
-const novo = async (deitado, voz) => { await salvaJa(); const n = (await Guarda.projetos()).length + 1, p = novoProjeto({ nome: (deitado ? 'Vídeo ' : 'Short ') + n, autor: AUTOR, ...(deitado ? { largura: 1920, altura: 1080 } : {}) });
-  if (deitado) p.elenco[0] = { ...p.elenco[0], x: 960, y: 1170, escala: .59 }; // o mesmo enquadramento do Short, no quadro deitado
+/** Projeto novo. deitado = Vídeo 16:9; o = { largura, altura, fps, nome, personagem } para o personalizado. */
+const novo = async (deitado, voz, o = {}) => { await salvaJa(); const n = (await Guarda.projetos()).length + 1, W = o.largura || (deitado ? 1920 : 1080), H = o.altura || (deitado ? 1080 : 1920);
+  const p = novoProjeto({ nome: o.nome || (W > H ? 'Vídeo ' : 'Short ') + n, autor: AUTOR, largura: W, altura: H, fps: o.fps || 30, personagem: o.personagem || 'problems' });
+  p.elenco[0] = { ...p.elenco[0], x: W / 2, y: Math.round(H * 1.0833), escala: +(1.05 * H / 1920).toFixed(3) }; // o mesmo enquadramento do Short em qualquer tamanho
   await comeca(p); await salvaJa(true); ir('editor'); if (voz) $('#arq-voz').click(); };
+const FORMATOS = [['short', 'Vertical 9:16', 1080, 1920], ['video', 'Deitado 16:9', 1920, 1080], ['quad', 'Quadrado 1:1', 1080, 1080], ['retrato', 'Retrato 4:5', 1080, 1350], ['proprio', 'Tamanho próprio', 0, 0]];
+async function criar() {
+  const pronta = (icone, tit, sub, f) => el('button', { className: 'cr-p', onclick: tenta(async () => { fecha(); await f(); }) }, el('span', { className: 'cm-f' }, ic(icone, 22)), el('b', { textContent: tit }), el('small', { textContent: sub }));
+  const regs = await Guarda.personagens(), nome = el('input', { className: 'campo', placeholder: 'Sem nome', maxLength: 120, ariaLabel: 'Nome' });
+  const fmt = el('select', { className: 'campo', ariaLabel: 'Formato' }, ...FORMATOS.map(([v, t, w, h]) => el('option', { value: v, textContent: w ? `${t} · ${w} × ${h}` : t })));
+  const num = (v, r) => el('input', { className: 'campo', type: 'number', min: 240, max: 3840, step: 2, value: v, ariaLabel: r }), lw = num(1080, 'Largura'), lh = num(1920, 'Altura'), proprio = el('div', { className: 'cr-wh', hidden: true }, lw, el('span', { textContent: '×' }), lh);
+  fmt.onchange = () => { proprio.hidden = fmt.value !== 'proprio'; };
+  const fps = el('select', { className: 'campo', ariaLabel: 'Quadros por segundo' }, ...[24, 30, 60].map(v => el('option', { value: v, textContent: v + ' quadros por segundo', selected: v === 30 })));
+  const pers = el('select', { className: 'campo', ariaLabel: 'Personagem' }, el('option', { value: 'problems', textContent: personagens.problems.nome }), ...regs.map(r => el('option', { value: r.id, textContent: r.nome })));
+  const campo = (t, x) => el('label', { className: 'cr-c' }, el('span', { textContent: t }), x);
+  const cria = tenta(async () => { const f = FORMATOS.find(x => x[0] === fmt.value), W = f[2] || Math.round(+lw.value / 2) * 2, H = f[3] || Math.round(+lh.value / 2) * 2;
+    if (!(W >= 240 && H >= 240 && W <= 3840 && H <= 3840)) throw Error('O tamanho vai de 240 a 3840.'); if (pers.value !== 'problems') personagens[pers.value] ??= await obtem(pers.value);
+    fecha(); await novo(false, false, { nome: nome.value.trim(), largura: W, altura: H, fps: +fps.value, personagem: pers.value }); });
+  const d = janela('Criar animação', [el('h3', { className: 'cr-t', textContent: 'Prontas' }), el('div', { className: 'cr-ps' }, pronta('short', 'Short', '9:16 · 1080 × 1920', () => novo(false)), pronta('video', 'Vídeo', '16:9 · 1920 × 1080', () => novo(true)), pronta('voz', 'Pela voz', 'Short montado pelo áudio', () => novo(false, true))),
+    el('h3', { className: 'cr-t', textContent: 'Personalizada' }), el('div', { className: 'cr-f' }, campo('Nome', nome), campo('Formato', fmt), proprio, campo('Ritmo', fps), campo('Personagem', pers))],
+    [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Criar', onclick: cria })]);
+  d.classList.add('larga', 'criar'); }
 function agendaSalvar() { $('#salvo').textContent = 'Salvando…'; clearTimeout(salvar); salvar = setTimeout(tenta(() => salvaJa(true)), 500); }
-async function salvaJa(forca) { if (!S || !forca && !salvar) return; clearTimeout(salvar); salvar = 0; const c = el('canvas', { width: S.p.largura > S.p.altura ? 320 : 180, height: S.p.largura > S.p.altura ? 180 : 320 }); quadro(c.getContext('2d'), S.p, personagens, estado(S.p, personagens, Math.min(1, duracao(S.p) / 3)), Midia.recursos); ultimaMiniatura = c.toDataURL('image/jpeg', .8); await Guarda.salvar(S.p, { mini: ultimaMiniatura }); $('#salvo').textContent = 'Salvo neste computador'; }
+async function salvaJa(forca) { if (!S || !forca && !salvar) return; clearTimeout(salvar); salvar = 0; const c = el('canvas', { width: S.p.largura > S.p.altura ? 320 : 180, height: S.p.largura > S.p.altura ? 180 : 320 }); quadro(c.getContext('2d'), S.p, personagens, estado(S.p, personagens, Math.min(1, duracao(S.p) / 3)), Midia.recursos); ultimaMiniatura = c.toDataURL('image/jpeg', .8); await Guarda.salvar(S.p, { mini: ultimaMiniatura }); pintaTrilho(); $('#salvo').textContent = 'Salvo neste computador'; }
 
 // ---------- transcrição (painel da esquerda) ----------
 let transcrevendo = false, spans = [];
@@ -177,7 +222,7 @@ function poeTocar(on) { const b = $('#tocar'); b.replaceChildren(ic(on ? 'pausa'
 
 // ---------- poses ----------
 const obtem = async id => { if (id === 'problems') return Poses.comMinhas(await carregarPersonagem(id)); const r = await Guarda.personagem(id); if (!r) throw Error('o personagem deste projeto não está neste computador'); return Poses.comMinhas(await montarImportado(r)); };
-Poses.liga({ $, el, tenta, aviso, janela, fecha, personagens, obtem, aoMudar: () => { rapChave = ''; } });
+Poses.liga({ $, el, tenta, aviso, janela, fecha, personagens, obtem, adm: () => ADM, aoMudar: () => { rapChave = ''; if (aba === 'inicio') pintaPersonagens(); } });
 const { cartaoPose, rotulo } = Poses, pintaPoses = tenta(Poses.pinta);
 
 // ---------- música e efeitos (A2 e A3) ----------
@@ -414,8 +459,8 @@ const exporta = tenta(async () => {
 });
 
 // ---------- começo ----------
-document.title = `${NOMES.programa.toUpperCase()} · ${NOMES.estudio}`; $$('[data-nome]').forEach(e => { const s = NOMES[e.dataset.nome]; e.textContent = 'maiusculas' in e.dataset ? s.toUpperCase() : s; });
-$('#abas').replaceChildren(...ABAS.map(v => el('button', { 'data-ir': v }, ic(IC_ABA[v], 16), NOMES[v]))); poeIcones(); poeTocar(false);
+document.title = `${NOMES.programa} · ${NOMES.estudio}`; $$('[data-nome]').forEach(e => { e.textContent = NOMES[e.dataset.nome]; });
+poeIcones(); poeTocar(false);
 document.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) tenta(async () => ir(b.dataset.ir))(); if (e.target.closest('[data-voz]')) $('#arq-voz').click(); });
 $('#arq-voz').onchange = tenta(async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await porVoz(f); });
 const pal = $('.pal'); pal.ondragover = e => { e.preventDefault(); pal.classList.add('solta'); }; pal.ondragleave = () => pal.classList.remove('solta');
@@ -437,12 +482,13 @@ $$('[data-aba-e]').forEach(b => b.onclick = () => { $$('[data-aba-e]').forEach(x
 $('#cheia').onclick = () => Pl.alterna();
 $$('[data-aba-d]').forEach(b => b.onclick = () => { $$('[data-aba-d]').forEach(x => x.classList.toggle('on', x === b)); $('#lado').hidden = b.dataset.abaD !== 'props'; $('#e-audio').hidden = b.dataset.abaD !== 'audio'; pintaAudio(); });
 $('#arq-som').onchange = tenta(async e => { const l = [...e.target.files]; e.target.value = ''; for (const f of l) await porSom(f, somPara, somPara === 'musica' ? 0 : t); });
-$('#novo').onclick = tenta(() => novo(false)); $('#novo-video').onclick = tenta(() => novo(true)); $('#novo-voz').onclick = tenta(() => novo(false, true)); $('#ordem').onchange = tenta(pintaLista);
+$('#criar').onclick = tenta(criar); $('#ordem').onchange = tenta(pintaLista);
 const zoomTl = v => { escala = Math.max(30, Math.min(300, v)); $('#tl-zoom').value = escala; if (S) { pintaFaixas(); pintaTempo(); } }; $('#tl-zoom').oninput = e => zoomTl(+e.target.value); $('#tl-menos').onclick = () => zoomTl(escala / 1.25); $('#tl-mais').onclick = () => zoomTl(escala * 1.25);
 $('#faixas').addEventListener('wheel', e => { if (!e.ctrlKey && !e.altKey) return; e.preventDefault(); zoomTl(escala * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
 const passo = d => { if (!S) return; parar(); t = Math.min(duracao(S.p), Math.max(0, (Math.round(t * S.p.fps) + d) / S.p.fps)); pintaTempo(); }; $('#q-ant').onclick = () => passo(-1); $('#q-prox').onclick = () => passo(1); $('#ir-ini').onclick = () => { if (S) vaiPara(0); }; $('#ir-fim').onclick = () => { if (S) vaiPara(duracao(S.p)); }; $('#busca').oninput = tenta(pintaLista); $('#tocar').onclick = tocar; $('#montar').onclick = montar; $('#exportar').onclick = exporta; $('#desfaz').onclick = () => S.desfaz(); $('#refaz').onclick = () => S.refaz();
 $('#proj-nome').onchange = tenta(async e => S.faz('renomear', { nome: e.target.value })); $('#proj-nome').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 const poeTema = v => { document.documentElement.dataset.tema = v; $('#tema').replaceChildren(ic(v === 'claro' ? 'lua' : 'sol')); $('#tema').title = v === 'claro' ? 'Tema escuro' : 'Tema claro'; try { localStorage.setItem('ep-tema', v); } catch { } }; poeTema(document.documentElement.dataset.tema || 'escuro'); addEventListener('storage', e => { if (e.key === 'ep-tema') poeTema(e.newValue === 'claro' ? 'claro' : 'escuro'); }); $('#tema').onclick = () => poeTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro');
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#janela').open) return; if (e.key === '?') { e.preventDefault(); atalhos(); } else if (e.key === 'Escape' && !$('#painel').hidden) { e.stopImmediatePropagation(); fechaPainel(); } }, true);
 addEventListener('keydown', e => {
   if (aba !== 'editor' || !S || $('#janela').open || /INPUT|TEXTAREA/.test(e.target.tagName) && !['checkbox', 'range'].includes(e.target.type)) return; if (Pl.tecla(e)) return; const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), P = personagens[S.p.elenco[0].personagem];
   if (c && k === 'z') { e.preventDefault(); parar(); e.shiftKey ? S.refaz() : S.desfaz(); } else if (c && k === 'y') { e.preventDefault(); parar(); S.refaz(); } else if (c || e.altKey) return;
@@ -456,4 +502,4 @@ addEventListener('pagehide', () => { if (S && salvar) Guarda.salvar(S.p, { mini:
 addEventListener('visibilitychange', () => { if (document.hidden) tenta(salvaJa)(); });
 // para a IA, no console: PN.faz('pose', { t: 1, pose: 'aponta' })
 window.PN = { get projeto() { return S?.p; }, sons, faz: (n, a) => S.faz(n, a), novo, abrir, porVoz, porSom, porMidia, ir, importar: (files, troca) => Poses.recebe(files, troca), tempo: v => { parar(); t = v; pintaEditor(); }, estado: v => estado(S.p, personagens, v), exportar: () => exportar(S.p, personagens, sons) };
-personagens.problems = await carregarPersonagem('problems'); ir('inicio');
+personagens.problems = await obtem('problems'); ir('inicio');

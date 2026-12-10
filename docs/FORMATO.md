@@ -36,6 +36,8 @@ Unidade própria: pés em y = 0, para cima é negativo. Cada peça: `arq, x, y, 
 - `giraComCabeca` + `pescoco`: o que gira com a cabeça e em volta de onde.
 - `bracoD`/`bracoE`: cada um com `doc` (número do documento oficial das poses), `tras`, `frente`.
 - `olhos`, `sobrancelhas`, `boca` (fala: fechada, pouco, aberta, grande, redonda, dentes).
+- `legenda?`: `{ cor, contorno }` da legenda de quem fala (padrão branco com contorno preto).
+- Padrões do ADM (Camarim › Padrões): `{ nome?, legenda?, padrao? }` guardados no navegador (`Guarda.padroes`, chave `padroes:<id>`) e postos por cima do personagem ao abrir (`aplicaPadroes`; `P.original` guarda o de antes). Oficiais escondidos pelo ADM: `Guarda.escondidos`.
 - `poses`: `nome, bracoD, bracoE, giro?, olhos?, boca?, uso, lado, larga?`. Poses salvas no camarim de testes ficam só no navegador (`Guarda.minhasPoses`, chave `poses:<id>`), com `minha: true` e uso `manual`. `uso`: calma (fim), fala (escolhida pela voz), forte (pico), manual. `larga`: braço aberto, não entra sozinha no close.
 
 - `expressoes`: `nome` e quais `olhos`, `boca`, `sobrancelhas`, `rosto` usar. `base`: o rosto de descanso. `pisca`: olhos da piscada.

@@ -63,7 +63,7 @@ function legenda(x, proj, P, l) {
   linhas.push(at);
   const pop = l.dt < .1 ? .86 + 1.4 * l.dt : 1; // entra com um pulinho de 3 quadros
   x.translate(W / 2, proj.altura * .14); x.scale(pop, pop); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-  linhas.forEach((t, i) => { const y = (i - (linhas.length - 1) / 2) * tam * 1.12; x.lineWidth = tam * .24; x.strokeStyle = '#000'; x.strokeText(t, 0, y); x.fillStyle = '#fff'; x.fillText(t, 0, y); });
+  linhas.forEach((t, i) => { const y = (i - (linhas.length - 1) / 2) * tam * 1.12; x.lineWidth = tam * .24; x.strokeStyle = P?.legenda?.contorno || '#000'; x.strokeText(t, 0, y); x.fillStyle = P?.legenda?.cor || '#fff'; x.fillText(t, 0, y); });
   x.restore();
 }
 

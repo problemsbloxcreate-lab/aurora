@@ -4,9 +4,11 @@ import { ic } from './icones.js';
 
 let aberto = null;
 const fecha = () => { aberto?.remove(); aberto = null; };
-addEventListener('pointerdown', e => { if (aberto && !aberto.contains(e.target)) fecha(); }, true);
-addEventListener('keydown', e => { if (e.key === 'Escape' && aberto) { e.stopPropagation(); fecha(); } }, true);
-addEventListener('blur', fecha); addEventListener('resize', fecha); addEventListener('wheel', fecha, { passive: true });
+if (typeof window !== 'undefined') { // no Node (testes) o módulo só é lido
+  addEventListener('pointerdown', e => { if (aberto && !aberto.contains(e.target)) fecha(); }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && aberto) { e.stopPropagation(); fecha(); } }, true);
+  addEventListener('blur', fecha); addEventListener('resize', fecha); addEventListener('wheel', fecha, { passive: true });
+}
 
 export function menu(e, itens) {
   e.preventDefault(); e.stopPropagation(); fecha();

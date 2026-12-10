@@ -1,4 +1,4 @@
-// ABA DE POSES: personagens, importação, camadas, PNGs. Recebe as peças da tela por liga().
+// CAMARIM: lista de personagens e a página de cada um (Poses, Provador, Padrões), importação, camadas, PNGs. Recebe as peças da tela por liga().
 import { TIPOS } from '../nucleo/organizar.js';
 import { compor } from '../nucleo/compor.js';
 import { personagem } from './desenho.js';
@@ -7,9 +7,9 @@ import * as Imp from './importar.js';
 import { ic, btIc } from './icones.js';
 import { menu } from './menu.js';
 
-let $, el, tenta, aviso, janela, fecha, personagens, obtem, aoMudar;
-export const liga = o => ({ $, el, tenta, aviso, janela, fecha, personagens, obtem, aoMudar } = o);
-let quem = 'problems', poseAtual = '', pv = {}, regs = [], reg = null, vista = 'poses', filtro = 'todas', exPv = '', alvo = null, cam = { z: 1, x: 0, y: 0 };
+let $, el, tenta, aviso, janela, fecha, personagens, obtem, aoMudar, adm = () => false;
+export const liga = o => ({ $, el, tenta, aviso, janela, fecha, personagens, obtem, aoMudar, adm } = o);
+let aberto = null, escondidos = [], quem = 'problems', poseAtual = '', pv = {}, regs = [], reg = null, vista = 'poses', filtro = 'todas', exPv = '', alvo = null, cam = { z: 1, x: 0, y: 0 };
 const semMov = { x: 0, y: 0, escala: 1, sx: 1, sy: 1 };
 export function boneco(c, P, e, perto) { const x = c.getContext('2d'), k = c.height / (perto ? 1460 : 1440); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, c.width / 2, (perto ? 1420 : 1390) * k); personagem(x, P, { ...semMov, ...e }); }
 /** Desenha o personagem com a caixa (em unidades do personagem) ocupando o canvas inteiro. */
@@ -43,41 +43,93 @@ const ROT = { um: 'Conta um', mbp: 'M, B, P', explica: 'Explica', alto: 'Para ci
 export const rotulo = (P, t, k) => P.nomes?.[t]?.[k] || ROT[k] || k[0].toUpperCase() + k.slice(1);
 const baixar = (blob, nome) => { const u = URL.createObjectURL(blob); el('a', { href: u, download: nome }).click(); setTimeout(() => URL.revokeObjectURL(u), 60e3); };
 /** Junta as poses salvas pela pessoa (camarim de testes) às poses do personagem. */
-export async function comMinhas(P) { const m = await Guarda.minhasPoses(P.id); for (const [k, p] of Object.entries(m)) P.poses[k] = { ...p, minha: true }; return P; }
+export async function comMinhas(P) { const m = await Guarda.minhasPoses(P.id); for (const [k, p] of Object.entries(m)) P.poses[k] = { ...p, minha: true }; aplicaPadroes(P, await Guarda.padroes(P.id) || {}); return P; }
+/** Os padrões que o ADM escolheu no Camarim (nome, cor da legenda, pose de descanso) por cima do desenho. P.original guarda o de antes. */
+export function aplicaPadroes(P, pd) { if (!P.original) Object.defineProperty(P, 'original', { value: { nome: P.nome, legenda: P.legenda, padrao: P.padrao } }); const o = P.original;
+  P.nome = pd.nome || o.nome; P.legenda = pd.legenda || o.legenda; P.padrao = pd.padrao && P.poses[pd.padrao] ? pd.padrao : o.padrao; }
 const TIT_G = (icone, txt) => el('div', { className: 'tit-g' }, ic(icone), txt);
 const filtrar = (P, f) => Object.keys(P.poses).filter(id => { const p = P.poses[id]; return f === 'todas' || (f === 'minhas' ? p.minha : f === 'dois' ? p.lado === '2' || !p.lado : p.lado === f); });
 
 /** Abre o Camarim já neste personagem. */
-export const escolher = async id => { quem = id; poseAtual = ''; pv = {}; exPv = ''; };
-/** Abre a pose no camarim de testes (botão direito no editor). */
-export const testar = async (id, pose) => { const P = personagens[id]; quem = id; poseAtual = pose; exPv = ''; vista = 'testes'; const p = P.poses[pose]; pv = { bracoE: p.bracoE, bracoD: p.bracoD, ...daPose(P, pose) }; };
+export const escolher = async id => { quem = aberto = id; poseAtual = ''; pv = {}; exPv = ''; vista = 'poses'; };
+/** Abre a pose no Provador (botão direito no editor). */
+export const testar = async (id, pose) => { const P = personagens[id]; quem = aberto = id; poseAtual = pose; exPv = ''; vista = 'provador'; const p = P.poses[pose]; pv = { bracoE: p.bracoE, bracoD: p.bracoD, ...daPose(P, pose) }; };
 const apagaMinha = (P, id) => tenta(async () => { const m = await Guarda.minhasPoses(P.id); delete m[id]; await Guarda.salvarMinhas(P.id, m); delete P.poses[id]; if (poseAtual === id) poseAtual = P.padrao; aoMudar(P.id); await pinta(); aviso('Pose apagada.'); })();
+const origem = (P, r) => P.teste ? 'Desenhos só para teste' : r ? (r.modo === 'psd' ? 'Feito do PSD' : 'Feito de PNGs') : 'Oficial da equipe';
+const abre = id => tenta(async () => { await escolher(id); await pinta(); });
 export async function pinta() {
-  regs = await Guarda.personagens(); if (quem !== 'problems' && !regs.some(r => r.id === quem)) quem = 'problems';
-  reg = regs.find(r => r.id === quem) || null; const P = personagens[quem] ??= await obtem(quem); if (!P.poses[poseAtual]) { poseAtual = P.padrao; pv = {}; }
-  const vai = id => tenta(async () => { quem = id; poseAtual = ''; pv = {}; exPv = ''; await pinta(); });
-  // personagens (esquerda): rosto, nome e quantas poses
-  $('#add-pers').replaceChildren(btIc(el, 'enviar', 'Adicionar personagem (PSD, PNGs ou folha de poses)', () => escolhe(false)), btIc(el, 'pasta', 'Adicionar de uma pasta de PNGs', () => escolhe(false, true)), btIc(el, 'boneco', 'Abrir o boneco de exemplo', exemplo));
-  const lista = [{ id: 'problems', nome: personagens.problems.nome }, ...regs];
-  $('#pers').replaceChildren(...await Promise.all(lista.map(async r => { const Q = personagens[r.id] ??= await obtem(r.id), c = el('canvas', { width: 80, height: 80 }); recorte(c, Q, daPose(Q, Q.padrao), caixaRosto(Q));
-    return el('button', { className: 'pe-pers' + (r.id === quem ? ' on' : ''), onclick: vai(r.id), title: r.nome }, c, el('span', {}, el('b', { textContent: r.nome }), el('small', { textContent: `${Object.keys(Q.poses).length} poses · ${Object.keys(Q.expressoes || {}).length} expressões` }))); })));
-  // barra de cima: nome, Poses | Testes, ferramentas do arquivo
-  const seg = el('nav', { className: 'seg' }, ...[['poses', 'grade', 'Poses prontas'], ['testes', 'desenho', 'Camarim de testes']].map(([v, i, t]) => el('button', { className: vista === v ? 'on' : '', onclick: () => { vista = v; pinta(); } }, ic(i, 16), t)));
-  $('#barra-poses').replaceChildren(el('b', { textContent: P.nome }), el('span', { className: 'fraco', textContent: P.teste ? 'Desenhos só para teste' : reg ? (reg.modo === 'psd' ? 'Feito do PSD' : 'Feito de PNGs') : 'Desenho oficial da equipe' }), el('div', { className: 'esp' }), seg, el('div', { className: 'esp' }),
-    ...[reg && btIc(el, 'camadas', 'Abrir camadas', tenta(camadas)), reg && btIc(el, 'enviar', reg.modo === 'psd' ? 'Atualizar com um PSD novo' : 'Atualizar os PNGs', () => escolhe(true)),
-      btIc(el, 'psd', 'Baixar PSD organizado (um grupo por parte)', tenta(async () => { aviso('Montando o PSD…'); baixar(await Imp.psdDoPersonagem(P), P.nome + '.psd'); })),
-      btIc(el, 'baixar', 'Baixar as poses em PNG', tenta(async () => { aviso('Preparando os PNGs…'); baixar(await Imp.pngsDasPoses(P, daPose), P.nome + ' - poses.zip'); })), reg && btIc(el, 'mais3', 'Mais', mais)].filter(Boolean));
-  return vista === 'testes' ? pintaTestes(P) : pintaGrade(P);
+  regs = await Guarda.personagens(); escondidos = await Guarda.escondidos();
+  if (aberto && aberto !== 'problems' && !regs.some(r => r.id === aberto)) aberto = null;
+  return aberto ? pintaPagina() : pintaLista();
+}
+/** A LISTA de personagens (como a lista do Ateliê): só depois de clicar num é que aparecem as poses dele. */
+async function pintaLista() {
+  const ls = [{ id: 'problems' }, ...regs].filter(r => !escondidos.includes(r.id)), sou = adm();
+  const cards = await Promise.all(ls.map(async r => { const Q = personagens[r.id] ??= await obtem(r.id), g = regs.find(x => x.id === r.id), c = el('canvas', { width: 300, height: 300 }); recorte(c, Q, daPose(Q, Q.padrao), caixaRosto(Q));
+    return el('button', { className: 'pc-c', onclick: abre(r.id), oncontextmenu: e => menuPers(e, Q, g), title: 'Abrir ' + Q.nome }, el('span', { className: 'pc-th' }, c), el('span', { className: 'pc-in' }, el('b', { textContent: Q.nome }), el('small', { textContent: `${Object.keys(Q.poses).length} poses · ${origem(Q, g)}` }))); }));
+  const add = el('button', { className: 'pc-c novo', onclick: e => menuAdd(e) }, el('span', { className: 'pc-th' }, ic('mais', 30)), el('span', { className: 'pc-in' }, el('b', { textContent: 'Adicionar personagem' }), el('small', { textContent: 'PSD, PNGs ou uma pasta' })));
+  $('#s-poses').replaceChildren(el('div', { className: 'pc-lista' }, el('div', { className: 'lb-topo' }, el('h1', { textContent: 'Personagens' }), el('div', { className: 'esp' }),
+    sou && escondidos.length ? el('button', { className: 'bt', onclick: tenta(async () => { await Guarda.salvarEscondidos([]); await pinta(); aoMudar(); }) }, ic('olho', 16), `Mostrar escondidos (${escondidos.length})`) : null,
+    el('button', { className: 'bt p', onclick: e => menuAdd(e) }, ic('mais', 16), 'Adicionar')), el('div', { className: 'pc-gr' }, ...cards, add), el('p', { className: 'fraco', textContent: 'Solte um PSD ou PNGs aqui para adicionar. Botão direito num personagem: mais opções.' })));
+}
+const menuAdd = e => { const r = e.currentTarget.getBoundingClientRect(); menu({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 4 }, [{ t: 'PSD ou PNGs…', ic: 'enviar', f: () => escolhe(false) }, { t: 'Uma pasta de PNGs…', ic: 'pasta', f: () => escolhe(false, true) }, '-', { t: 'Boneco de exemplo', ic: 'boneco', f: exemplo }]); };
+function menuPers(e, P, g) {
+  const sou = adm();
+  menu(e, [{ t: 'Abrir', ic: 'abrir', f: abre(P.id) }, { t: 'Abrir no Provador', ic: 'desenho', f: tenta(async () => { await escolher(P.id); vista = 'provador'; await pinta(); }) },
+    { t: sou ? 'Padrões…' : 'Padrões (só ADM)', ic: 'ajustes', off: !sou, f: tenta(async () => { await escolher(P.id); vista = 'padroes'; await pinta(); }) }, '-',
+    { t: sou ? (g ? 'Apagar' : 'Esconder da lista') : 'Apagar (só ADM)', ic: 'lixo', perigo: true, off: !sou, f: () => apagaPers(P, g) }]);
+}
+function apagaPers(P, g) {
+  if (!adm()) return aviso('Só ADM apaga personagem.', true);
+  const nao = el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha });
+  if (!g) return janela(`Esconder ${P.nome}?`, [el('p', { textContent: 'O desenho oficial vem com o site, então ele não some de verdade: sai da lista neste computador. "Mostrar escondidos" traz de volta.' })], [nao, el('button', { className: 'bt perigo', textContent: 'Esconder', onclick: tenta(async () => { await Guarda.salvarEscondidos([...escondidos, P.id]); if (aberto === P.id) aberto = null; fecha(); await pinta(); aoMudar(); }) })]);
+  janela(`Apagar ${P.nome}?`, [el('p', { textContent: `"${P.nome}" só existe neste computador e não volta.` })], [nao, el('button', { className: 'bt perigo', textContent: 'Apagar', onclick: tenta(async () => {
+    const usam = (await Guarda.projetos()).filter(x => x.p.elenco.some(e => e.personagem === g.id)); if (usam.length) throw Error(`Está em uso no projeto "${usam[0].p.nome}".`);
+    await Guarda.apagarPersonagem(g.id); await Guarda.salvarPadroes(g.id, null); delete personagens[g.id]; if (aberto === g.id) aberto = null; fecha(); await pinta(); aoMudar(); aviso('Personagem apagado.'); }) })]);
+}
+/** A PÁGINA do personagem: lateral com Poses, Provador e (ADM) Padrões. */
+async function pintaPagina() {
+  quem = aberto; reg = regs.find(r => r.id === quem) || null; const P = personagens[quem] ??= await obtem(quem); if (!P.poses[poseAtual]) { poseAtual = P.padrao; pv = {}; }
+  if (vista === 'padroes' && !adm()) vista = 'poses';
+  const foto = el('canvas', { width: 120, height: 120 }); recorte(foto, P, daPose(P, P.padrao), caixaRosto(P));
+  const item = (v, i, t, n) => el('button', { className: 'it' + (vista === v ? ' on' : ''), onclick: () => { vista = v; pinta(); } }, ic(i, 16), el('span', { textContent: t }), n != null ? el('small', { textContent: n }) : null);
+  const ferr = [reg && ['camadas', 'Abrir camadas', tenta(camadas)], reg && ['enviar', reg.modo === 'psd' ? 'Atualizar com um PSD novo' : 'Atualizar os PNGs', () => escolhe(true)],
+    ['psd', 'Baixar PSD organizado', tenta(async () => { aviso('Montando o PSD…'); baixar(await Imp.psdDoPersonagem(P), P.nome + '.psd'); })],
+    ['baixar', 'Baixar as poses em PNG', tenta(async () => { aviso('Preparando os PNGs…'); baixar(await Imp.pngsDasPoses(P, daPose), P.nome + ' - poses.zip'); })], reg && ['mais3', 'Arquivo original e versões', mais]].filter(Boolean);
+  $('#s-poses').replaceChildren(el('aside', { className: 'pn cam-l' },
+    el('button', { className: 'cam-volta', onclick: () => { aberto = null; pinta(); } }, ic('quadroAnt', 16), 'Personagens'),
+    el('div', { className: 'cam-quem', oncontextmenu: e => menuPers(e, P, reg) }, foto, el('b', { textContent: P.nome }), el('small', { textContent: origem(P, reg) })),
+    el('nav', { className: 'cam-nav' }, item('poses', 'grade', 'Poses', Object.keys(P.poses).length), item('provador', 'desenho', 'Provador'), adm() ? item('padroes', 'ajustes', 'Padrões') : null),
+    el('div', { className: 'esp' }), el('div', { className: 'cam-ferr' }, ...ferr.map(([i, t, f]) => el('button', { className: 'it', onclick: f }, ic(i, 16), el('span', { textContent: t }))))),
+  el('div', { className: 'cp cam-corpo', id: 'cam-corpo' }));
+  return vista === 'provador' ? pintaTestes(P) : vista === 'padroes' ? pintaPadroes(P) : pintaGrade(P);
+}
+/** PADRÕES do personagem (só ADM): nome, cor da legenda e pose de descanso. Ficam neste computador até a nuvem do Aurora chegar. */
+async function pintaPadroes(P) {
+  const o = P.original, nome = el('input', { className: 'campo', value: P.nome, maxLength: 60, ariaLabel: 'Nome do personagem' });
+  const cor = el('input', { type: 'color', value: P.legenda?.cor || '#ffffff', ariaLabel: 'Cor da legenda' }), borda = el('input', { type: 'color', value: P.legenda?.contorno || '#000000', ariaLabel: 'Contorno da legenda' });
+  const pose = el('select', { className: 'campo', ariaLabel: 'Pose de descanso' }, ...Object.entries(P.poses).map(([k, p]) => el('option', { value: k, textContent: p.nome }))); pose.value = P.padrao;
+  const c = el('canvas', { width: 540, height: 640, className: 'cam-pv' }), desenha = () => { boneco(c, P, daPose(P, pose.value), true); const x = c.getContext('2d'), tam = 46; x.setTransform(1, 0, 0, 1, 0, 0); x.font = `800 ${tam}px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = tam * .24; x.strokeStyle = borda.value; x.strokeText('OI, PESSOAL!', 270, 70); x.fillStyle = cor.value; x.fillText('OI, PESSOAL!', 270, 70); };
+  for (const i of [cor, borda, pose]) i.oninput = desenha;
+  const linha = (t, x) => el('label', { className: 'li' }, t, x);
+  const salva = tenta(async () => { const n = nome.value.trim() || o.nome, pd = {};
+    if (n !== o.nome) pd.nome = n; if (cor.value !== '#ffffff' || borda.value !== '#000000') pd.legenda = { cor: cor.value, contorno: borda.value }; if (pose.value !== o.padrao) pd.padrao = pose.value;
+    await Guarda.salvarPadroes(P.id, Object.keys(pd).length ? pd : null); aplicaPadroes(P, pd); aoMudar(P.id); await pinta(); aviso('Padrões salvos.'); });
+  const volta = tenta(async () => { await Guarda.salvarPadroes(P.id, null); aplicaPadroes(P, {}); aoMudar(P.id); await pinta(); aviso('Voltou ao original.'); });
+  $('#cam-corpo').replaceChildren(el('div', { className: 'pd' }, el('div', { className: 'pd-f' }, el('h2', { textContent: 'Padrões' }), el('p', { className: 'fraco', textContent: 'Valem em todos os projetos deste personagem. Ficam neste computador até a nuvem do Aurora chegar.' }),
+    el('h3', { textContent: 'Nome' }), nome, el('h3', { textContent: 'Legenda' }), linha('Cor das letras', cor), linha('Contorno', borda), el('h3', { textContent: 'Pose de descanso' }), pose,
+    el('div', { className: 'pe' }, el('button', { className: 'bt', textContent: 'Voltar ao original', onclick: volta }), el('button', { className: 'bt p', textContent: 'Salvar', onclick: salva }))), c));
+  desenha();
 }
 function pintaGrade(P) {
   const todas = Object.keys(P.poses), n = filtrar(P, filtro), conta = f => filtrar(P, f).length;
   const filtros = el('div', { className: 'cam-filtro ch' }, ...[['todas', 'Todas', 'grade'], ['dois', 'Dois braços', 'dois'], ['E', 'Braço da esquerda', 'bracoE'], ['D', 'Braço da direita', 'bracoD'], ['minhas', 'Minhas', 'estrela']].filter(([f]) => f === 'todas' || conta(f)).map(([f, t, i]) => el('button', { className: filtro === f ? 'on' : '', onclick: () => { filtro = f; pinta(); } }, ic(i, 14), `${t} · ${conta(f)}`)));
-  const grade = el('div', { className: 'ps' }, ...(n.length ? n : todas).map(id => cartaoPose(P, id, todas.indexOf(id), id === poseAtual, () => { poseAtual = id; pinta(); }, e => menu(e, [{ t: 'Ver esta pose', ic: 'olho', f: () => { poseAtual = id; pinta(); } }, { t: 'Mexer no camarim de testes', ic: 'desenho', f: () => { testar(P.id, id); pinta(); } }, P.poses[id].minha ? '-' : null, P.poses[id].minha ? { t: 'Apagar pose', ic: 'lixo', perigo: true, f: () => apagaMinha(P, id) } : null]))));
+  const grade = el('div', { className: 'ps' }, ...(n.length ? n : todas).map(id => cartaoPose(P, id, todas.indexOf(id), id === poseAtual, () => { poseAtual = id; pinta(); }, e => menu(e, [{ t: 'Ver esta pose', ic: 'olho', f: () => { poseAtual = id; pinta(); } }, { t: 'Abrir no Provador', ic: 'desenho', f: () => { testar(P.id, id); pinta(); } }, P.poses[id].minha ? '-' : null, P.poses[id].minha ? { t: 'Apagar pose', ic: 'lixo', perigo: true, f: () => apagaMinha(P, id) } : null]))));
   const c = el('canvas', { width: 540, height: 640, className: 'cam-pv' }), p = P.poses[poseAtual]; boneco(c, P, { bracoD: p.bracoD, bracoE: p.bracoE, ...daPose(P, poseAtual, exPv) }, true);
   const lado = el('aside', { className: 'pn d cam-d' }, c, el('b', { textContent: p.nome }),
-    el('div', { className: 'ch' }, el('button', { onclick: () => { vista = 'testes'; pv = { bracoE: p.bracoE, bracoD: p.bracoD, ...daPose(P, poseAtual, exPv) }; pinta(); } }, ic('desenho', 15), 'Mexer no camarim de testes'), p.minha ? el('button', { onclick: () => apagaMinha(P, poseAtual) }, ic('lixo', 15), 'Apagar') : null),
+    el('div', { className: 'ch' }, el('button', { onclick: () => { vista = 'provador'; pv = { bracoE: p.bracoE, bracoD: p.bracoD, ...daPose(P, poseAtual, exPv) }; pinta(); } }, ic('desenho', 15), 'Abrir no Provador'), p.minha ? el('button', { onclick: () => apagaMinha(P, poseAtual) }, ic('lixo', 15), 'Apagar') : null),
     Object.keys(P.expressoes || {}).length > 1 ? TIT_G('rosto', 'Ver com a expressão') : null, miniaturas(P, 'expressao', exPv || (p.olhos || p.boca ? '' : Object.keys(P.expressoes)[0]), k => { exPv = k; pinta(); }, { bracoE: p.bracoE, bracoD: p.bracoD }));
-  $('#cam-corpo').replaceChildren(el('div', { className: 'ps-cx' }, filtros, grade), lado);
+  $('#cam-corpo').replaceChildren(el('div', { className: 'cam-meio' }, el('div', { className: 'ps-cx' }, filtros, grade), lado));
 }
 function pintaTestes(P) {
   const p0 = P.poses[poseAtual] || P.poses[P.padrao], B = { olhos: 'aberto', boca: 'fechada', ...P.base }, a = { bracoE: p0.bracoE, bracoD: p0.bracoD, olhos: p0.olhos || B.olhos, boca: p0.boca || B.boca, sobrancelhas: B.sobrancelhas, rosto: B.rosto, ...pv };
@@ -152,7 +204,7 @@ function viewport(P, atual, a, muda) {
   const ro = new ResizeObserver(() => c.isConnected ? desenha() : ro.disconnect()); ro.observe(c); requestAnimationFrame(desenha);
   return caixa;
 }
-const exemplo = () => tenta(async () => { const ja = regs.find(r => r.nome === 'Boneco de exemplo'); if (ja) { quem = ja.id; poseAtual = ''; pv = {}; return pinta(); } aviso('Abrindo o boneco de exemplo…'); const b = await (await fetch(new URL('../personagens/exemplos/boneco.psd', import.meta.url))).blob(); await recebe([new File([b], 'Boneco de exemplo.psd')]); })();
+const exemplo = () => tenta(async () => { const ja = regs.find(r => r.nome === 'Boneco de exemplo'); if (ja) { quem = aberto = ja.id; vista = 'poses'; poseAtual = ''; pv = {}; return pinta(); } aviso('Abrindo o boneco de exemplo…'); const b = await (await fetch(new URL('../personagens/exemplos/boneco.psd', import.meta.url))).blob(); await recebe([new File([b], 'Boneco de exemplo.psd')]); })();
 function escolhe(troca, pasta) {
   const i = el('input', { type: 'file', multiple: true, accept: '.psd,.psb,.png,.webp' }); if (pasta) i.webkitdirectory = true;
   i.onchange = () => recebe([...i.files], troca); i.click();
@@ -161,8 +213,8 @@ export const recebe = (files, troca) => tenta(async () => {
   if (!files.length) return; aviso('Lendo o arquivo…');
   await new Promise(r => setTimeout(r, 30));
   if (troca && reg) {
-    const r = await Imp.atualizar(reg, files); personagens[reg.id] = await Imp.montar(r.novo); await pinta(); aoMudar(reg.id); relato(r.novo, `Atualizado.${r.entraram ? ` ${r.entraram} pose(s) nova(s).` : ''}${r.sairam.length ? ` Saíram: ${r.sairam.join(', ')}.` : ''}`);
-  } else { const r = await Imp.criar(files); personagens[r.id] = await Imp.montar(r); quem = r.id; poseAtual = ''; pv = {}; await pinta(); relato(r, 'Personagem pronto.'); }
+    const r = await Imp.atualizar(reg, files); personagens[reg.id] = await comMinhas(await Imp.montar(r.novo)); await pinta(); aoMudar(reg.id); relato(r.novo, `Atualizado.${r.entraram ? ` ${r.entraram} pose(s) nova(s).` : ''}${r.sairam.length ? ` Saíram: ${r.sairam.join(', ')}.` : ''}`);
+  } else { const r = await Imp.criar(files); personagens[r.id] = await comMinhas(await Imp.montar(r)); quem = aberto = r.id; vista = 'poses'; poseAtual = ''; pv = {}; await pinta(); relato(r, 'Personagem pronto.'); }
 })();
 function relato(r, txt) {
   const P = r.P, n = o => Object.keys(o).length, partes = [[n(P.poses), 'pose(s)'], [n(P.expressoes), 'expressão(ões)'], [n(P.pecas), 'parte(s) fixa(s)'], [n(P.olhos), 'olho(s)'], [n(P.boca), 'boca(s)']].filter(x => x[0]).map(x => x.join(' ')).join(', ');
@@ -171,11 +223,11 @@ function relato(r, txt) {
 }
 function mais() {
   const nome = el('input', { className: 'campo', value: reg.nome, ariaLabel: 'Nome do personagem', maxLength: 60 });
-  const aplica = async r => { personagens[r.id] = await Imp.montar(r); await pinta(); aoMudar(r.id); };
+  const aplica = async r => { personagens[r.id] = await comMinhas(await Imp.montar(r)); await pinta(); aoMudar(r.id); };
   janela('Personagem', [nome, el('div', { className: 'pilha' },
     el('button', { className: 'bt', textContent: reg.modo === 'psd' ? 'Baixar o PSD original' : 'Baixar os PNGs originais', onclick: tenta(async () => { for (const a of reg.arquivos) baixar(await Guarda.arquivo(a.arq), a.caminho.split('/').pop()); }) }),
     el('button', { className: 'bt', textContent: 'Voltar à versão anterior', disabled: !reg.versoes.length, onclick: tenta(async () => { await aplica(await Imp.voltar(reg)); fecha(); aviso('Voltou à versão anterior.'); }) }),
-    el('button', { className: 'bt perigo', textContent: 'Apagar personagem', onclick: () => { fecha(); janela('Apagar este personagem?', [el('p', { textContent: `"${reg.nome}" só existe neste computador e não volta.` })], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt perigo', textContent: 'Apagar', onclick: tenta(async () => { const usam = (await Guarda.projetos()).filter(x => x.p.elenco.some(e => e.personagem === reg.id)); if (usam.length) throw Error(`Está em uso no projeto "${usam[0].p.nome}".`); await Guarda.apagarPersonagem(reg.id); delete personagens[reg.id]; fecha(); await pinta(); }) })]); } }))],
+    adm() ? el('button', { className: 'bt perigo', textContent: 'Apagar personagem', onclick: () => { fecha(); apagaPers(personagens[reg.id], reg); } }) : null)],
     [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Salvar nome', onclick: tenta(async () => { const n = nome.value.trim(); if (n) await aplica(await Imp.refaz({ ...reg, nome: n })); fecha(); }) })]);
 }
 /** O arquivo aberto: camadas, olho de mostrar/esconder e o papel de cada uma. */
@@ -193,6 +245,6 @@ async function camadas() {
     const nome = el('input', { className: 'campo', value: aj[i.caminho]?.nome || '', placeholder: i.variante || '', ariaLabel: 'Nome de ' + i.nome, onchange: e => { (aj[i.caminho] ??= {}).nome = e.target.value.trim() || undefined; } }); nome.style.visibility = i.variante ? '' : 'hidden';
     const r = el('div', { className: 'cam' + (i.grupo ? ' gr' : '') }, olho, el('span', { textContent: i.nome, title: i.nome }), tipo, nome); r.style.paddingLeft = i.nivel * 16 + 'px'; return r;
   });
-  desenha(); const d = janela('Camadas de ' + reg.nome, [el('div', { className: 'abre-psd' }, c, el('div', { className: 'lista-cam' }, ...linhas))], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Aplicar', onclick: tenta(async () => { const r = await Imp.refaz({ ...reg, ajustes: JSON.parse(JSON.stringify(aj)) }); personagens[r.id] = await Imp.montar(r); fecha(); await pinta(); aoMudar(r.id); aviso('Camadas reorganizadas.'); }) })]);
+  desenha(); const d = janela('Camadas de ' + reg.nome, [el('div', { className: 'abre-psd' }, c, el('div', { className: 'lista-cam' }, ...linhas))], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Aplicar', onclick: tenta(async () => { const r = await Imp.refaz({ ...reg, ajustes: JSON.parse(JSON.stringify(aj)) }); personagens[r.id] = await comMinhas(await Imp.montar(r)); fecha(); await pinta(); aoMudar(r.id); aviso('Camadas reorganizadas.'); }) })]);
   d.classList.add('larga');
 }

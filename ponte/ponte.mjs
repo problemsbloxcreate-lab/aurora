@@ -1,11 +1,19 @@
 // A PONTE entre o programa (navegador) e o Blender deste computador: node ponte/ponte.mjs
 // Só atende 127.0.0.1 e só páginas da lista ORIGENS. A página nunca manda caminho novo de arquivo: só ids.
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn, execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import * as B from './achar.mjs'; import { Trabalho, ATIVOS, opcoes } from './trabalho.mjs';
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), PORTA = +process.env.PONTE_PORTA || 8936;
 const PASTA = path.resolve(process.env.PONTE_PASTA || path.join(AQUI, '../saida/ponte')), CEN = path.join(PASTA, 'cenarios'), REN = path.join(PASTA, 'renders'), AJ = path.join(PASTA, 'ajustes.json'), LEI = path.join(PASTA, 'leituras.json');
 const ORIGENS = (process.env.PONTE_ORIGENS || 'http://127.0.0.1:8935,http://localhost:8935,https://estudio.problemsraiz.workers.dev').split(',');
 fs.mkdirSync(CEN, { recursive: true }); fs.mkdirSync(REN, { recursive: true });
+// VERSÃO da ponte: a página compara com a dela e pede para baixar de novo quando esta for mais velha
+const VERSAO = 2;
+// ligada escondida (sem janela), os erros vão para um arquivo que a pessoa pode mandar
+const LOG = path.join(PASTA, 'ponte.log'); { const erro = console.error; console.error = (...a) => { erro(...a); try { fs.appendFileSync(LOG, `[${new Date().toLocaleString('pt-BR')}] ${a.map(x => x?.stack || x).join(' ')}\n`); } catch {} }; }
+// ligar junto com o Windows: um atalho na pasta Inicializar que chama o "Ligar a ponte.bat" escondido
+const BAT = path.join(AQUI, '..', 'Ligar a ponte.bat'), ATALHO = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Ponte do Aurora.lnk');
+const podeIniciar = () => process.platform === 'win32' && !!process.env.APPDATA && fs.existsSync(BAT);
+const ps = cmd => new Promise((ok, ruim) => execFile('powershell', ['-NoProfile', '-Command', cmd], { windowsHide: true, timeout: 20000 }, e => e ? ruim(e) : ok()));
 const le = (f, p) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return p; } };
 const aj = { blender: null, extras: [], abertos: {}, ...le(AJ, {}) }, guarda = () => fs.writeFileSync(AJ, JSON.stringify(aj));
 let blenders = [], criando = false, trazendo = false, lendo = '', janela = false; const leituras = le(LEI, {}), clientes = new Set(), trabalhos = new Map();
@@ -18,7 +26,7 @@ function cenarios() {
     return { id, nome: le(path.join(CEN, id + '.json'), {}).nome || id, salvoEm: s.mtimeMs, aberto: !!(aj.abertos[id] && vivo(aj.abertos[id])), mini: fs.existsSync(path.join(CEN, id + '.png')), render: t?.visto() || null, info: le(path.join(CEN, id + '.info.json'), null), infoEm: leituras[id] || 0 };
   });
 }
-const tudo = () => ({ blenders, usando: B.qual(blenders, aj.blender)?.exe || null, criando, trazendo, lendo, cenarios: cenarios() });
+const tudo = () => ({ versao: VERSAO, comWindows: fs.existsSync(ATALHO), podeIniciar: podeIniciar(), blenders, usando: B.qual(blenders, aj.blender)?.exe || null, criando, trazendo, lendo, cenarios: cenarios() });
 let marcado = 0; const avisa = () => { marcado ||= setTimeout(() => { marcado = 0; const m = `data: ${JSON.stringify(tudo())}\n\n`; for (const c of clientes) c.write(m); }, 60); };
 const procura = async () => { blenders = await B.achar(aj.extras); avisa(); };
 const cena = id => { if (!/^[a-z0-9-]+$/.test(id || '') || !fs.existsSync(path.join(CEN, id + '.blend'))) throw falha('Não achei este cenário.', 404); return id; };
@@ -83,6 +91,12 @@ const acoes = {
   async pausar({ render }) { trab(render).pausar(); },
   async continuar({ render }) { const t = trab(render), exe = await usar(); if (!['pausado', 'erro'].includes(t.d.estado)) return; livre(); t.ligar(exe); },
   async cancelar({ render }) { trab(render).cancelar(); },
+  async comWindows({ ligar }) {
+    if (!podeIniciar()) throw falha('Esta ponte não foi baixada pelo site: ligue pelo comando de sempre.');
+    if (!ligar) return fs.rmSync(ATALHO, { force: true }); const q = t => "'" + t.replace(/'/g, "''") + "'";
+    await ps(`$s=(New-Object -ComObject WScript.Shell).CreateShortcut(${q(ATALHO)});$s.TargetPath=${q(BAT)};$s.Arguments='-Escondido';$s.WorkingDirectory=${q(path.dirname(BAT))};$s.WindowStyle=7;$s.Save()`).catch(() => { throw falha('Não consegui pôr a ponte no início do Windows.'); });
+  },
+  async desligar() { setTimeout(() => process.exit(0), 300); },
   async pasta({ render }) { spawn('explorer', [trab(render).pasta], { detached: true, stdio: 'ignore' }).unref(); },
 };
 

@@ -22,6 +22,12 @@ export const Guarda = {
   // poses montadas no camarim de testes e salvas pela pessoa: { idDaPose: pose }
   minhasPoses: async id => (await faz('arquivos', 'readonly', s => s.get('poses:' + id))) || {},
   salvarMinhas: (id, o) => faz('arquivos', 'readwrite', s => s.put(o, 'poses:' + id)),
+  // padrões do personagem escolhidos pelo ADM no Camarim (nome, cor da legenda, pose de descanso); null apaga
+  padroes: id => faz('arquivos', 'readonly', s => s.get('padroes:' + id)),
+  salvarPadroes: (id, o) => faz('arquivos', 'readwrite', s => o ? s.put(o, 'padroes:' + id) : s.delete('padroes:' + id)),
+  // personagens oficiais que o ADM tirou da lista do Camarim neste computador
+  escondidos: async () => (await faz('arquivos', 'readonly', s => s.get('escondidos'))) || [],
+  salvarEscondidos: l => faz('arquivos', 'readwrite', s => s.put(l, 'escondidos')),
 };
 
 /** Nome pelo conteúdo: arquivo igual nunca é guardado duas vezes. */

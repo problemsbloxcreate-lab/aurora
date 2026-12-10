@@ -87,3 +87,6 @@ export function ic(nome, tam = 18) {
 export const btIc = (el, nome, titulo, onclick, extra = '') => { const b = el('button', { className: 'bi ' + extra, title: titulo, ariaLabel: titulo, onclick }); b.append(ic(nome)); return b; };
 /** Troca os <i data-ic="nome"> do HTML por ícones. */
 export const poeIcones = (raiz = document) => raiz.querySelectorAll('[data-ic]').forEach(e => { e.replaceChildren(ic(e.dataset.ic, +e.dataset.tam || 18)); });
+
+/** O logo do Blender (desenhado aqui, nas cores dele) para a aba Cenários, que usa o Blender da pessoa. */
+export const BLENDER = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path fill="#e87d0d" d="M12.6 3.2a1.6 1.6 0 0 1 2.2-.3l7.4 5.6a10.6 10.6 0 1 1-15.6 13.2 10.4 10.4 0 0 1 .9-4.6L3 13.7a1.6 1.6 0 0 1 1.9-2.6l4.4 3.3V14l-1.9-1.5h6.3L9.8 9.6a1.6 1.6 0 0 1-.3-2.2z"/><circle cx="17.2" cy="19.4" r="6.6" fill="#fff"/><circle cx="17.5" cy="19.3" r="3.9" fill="#265787"/></svg>';
