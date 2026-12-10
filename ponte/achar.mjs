@@ -32,7 +32,7 @@ export const qual = (lista, escolhido) => lista.find(b => escolhido && chaveDe(b
 
 /** Janela do Windows para apontar um arquivo: o navegador não pode ler o caminho dele. */
 const janela = async (titulo, filtro) => {
-  const ps = "Add-Type -AssemblyName System.Windows.Forms;[Console]::OutputEncoding=[Text.Encoding]::UTF8;$f=New-Object Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;Opacity=0};$d=New-Object Windows.Forms.OpenFileDialog -Property @{Title='" + titulo + "';Filter='" + filtro + "'};if($d.ShowDialog($f) -eq 'OK'){$d.FileName}";
+  const ps = "Add-Type -AssemblyName System.Windows.Forms;[Console]::OutputEncoding=[Text.Encoding]::UTF8;$f=New-Object Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$true;Opacity=0;StartPosition='CenterScreen';Text='" + titulo + "'};$f.Show();$f.Activate();$d=New-Object Windows.Forms.OpenFileDialog -Property @{Title='" + titulo + "';Filter='" + filtro + "'};if($d.ShowDialog($f) -eq 'OK'){$d.FileName}";
   return (await roda('powershell', ['-NoProfile', '-STA', '-Command', ps], 300000)).trim() || null;
 };
 export const janelaLocal = () => janela('Onde fica o Blender?', 'Blender|blender.exe');

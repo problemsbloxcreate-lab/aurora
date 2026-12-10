@@ -264,3 +264,11 @@ dialog.larga{width:min(1040px,94vw)}.abre-psd{display:flex;gap:16px;align-items:
 #cen-b .pg-velha{padding:3px 4px 3px 10px}#cen-b .pg-velha span{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cen-vazio{position:absolute;inset:0;margin:0;place-content:center;display:grid}#cen-vazio[hidden]{display:none}
 .pg-cmd{display:flex;gap:8px;align-items:center;background:var(--f3);border:1px solid var(--l);border-radius:10px;padding:6px 6px 6px 12px}.pg-cmd code{flex:1;font:12px/1.4 ui-monospace,Consolas,monospace;color:var(--t2);word-break:break-all;user-select:all}
+/* coluna (10/12/2026): ícones com as cores do Estúdio; pé com tema, conta e atalhos; sem barra de topo fora do Editor */
+.tr-ic.ep{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--fg);border-radius:8px;font:700 15px/1 'Segoe UI',system-ui,sans-serif;letter-spacing:-.03em}
+.tr.on .tr-ic.ep{box-shadow:inset 0 0 0 1.5px var(--fg),0 0 0 2px var(--f2),0 0 0 4px var(--ac)}
+.tr-ic.ed{border-radius:8px;box-shadow:inset 0 0 0 1.5px #a796ff}
+.tr-pe{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px;border-top:1px solid var(--l);width:52px}
+.tr-pe .ep-conta{flex-direction:column!important;gap:6px!important}.tr-pe [data-estudio-conta]{display:contents}
+.tr-bt{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--t2)}.tr-bt:hover{background:var(--f3);color:var(--t)}
+header[hidden]{display:none}

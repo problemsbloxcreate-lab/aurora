@@ -42,13 +42,19 @@ const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toF
 const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha });
 
 // ---------- coluna dos programas ----------
-const sigla = (t, cl) => el('span', { className: 'tr-ic ' + cl, textContent: t });
+// cores do Estúdio (estudio-icones.js): fundo escuro, borda fina e letras na cor; Ca e Ef pela regra de ícone novo (a cor sai do nome)
+const sigla = (t, fg, bg) => el('span', { className: 'tr-ic ep', style: `--fg:${fg};--bg:${bg}`, textContent: t });
+let recente = null; // o último projeto mexido: o Editor da coluna mostra a miniatura dele mesmo sem projeto aberto
+const achaRecente = async () => { recente = (await Guarda.projetos()).sort((a, b) => b.p.mudadoEm - a.p.mudadoEm)[0] || null; pintaTrilho(); };
+let PE = null; // pé da coluna: tema, conta do Estúdio e atalhos (montado uma vez; a conta é preenchida pelo estudio-conta.js)
 function pintaTrilho() {
-  const item = (v, icone, nome, dica = nome) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), 'data-ir': v, title: dica, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
+  const item = (v, icone, nome, dica = nome, f) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), ...(f ? { onclick: f } : { 'data-ir': v }), title: dica, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
   const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })), bl = el('span', { className: 'tr-ic bl' }); bl.innerHTML = BLENDER;
-  const ed = el('span', { className: 'tr-ic ed' }); if (ultimaMiniatura) ed.style.backgroundImage = `url("${ultimaMiniatura}")`; else ed.append(ic('editor', 20));
-  $('#trilho').replaceChildren(...[item('inicio', au, NOMES.inicio, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', sigla('Ca', 'ca'), NOMES.poses), S ? item('editor', ed, NOMES.editor) : null, item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', 'ef'), NOMES.efeitos),
-    el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' }))].filter(Boolean));
+  const mini = S ? ultimaMiniatura : recente?.mini, ed = mini ? el('span', { className: 'tr-ic ed', style: `background-image:url("${mini}")` }) : sigla('Ed', '#a796ff', '#14113a');
+  const dicaEd = S ? `${NOMES.editor} · ${S.p.nome}` : recente ? `Abrir "${recente.p.nome}" no ${NOMES.editor}` : 'Criar uma animação';
+  if (!PE) PE = el('div', { className: 'tr-pe' }, $('#tema'), $('[data-estudio-conta]'), el('button', { className: 'tr-bt', title: 'Atalhos (?)', ariaLabel: 'Atalhos', onclick: atalhos }, ic('teclado', 18)));
+  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', sigla('Ca', '#c99bff', '#1d0f33'), NOMES.poses),
+    item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(async () => recente ? abrir(recente.p.id) : criar())), item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', '#6bffc8', '#06291f'), NOMES.efeitos), el('div', { className: 'esp' }), PE);
 }
 // painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
 function painelD(titulo, ...corpo) {
@@ -68,7 +74,7 @@ function atalhos() {
 function ir(v) {
   if (['editor'].includes(v) && !S) { aviso('Abra ou crie um projeto primeiro.'); v = 'inicio'; }
   if (v !== 'editor') parar();
-  aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); pintaTrilho();
+  aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); pintaTrilho(); $('header').hidden = v !== 'editor';
   $('#proj').hidden = v === 'inicio' || !S; $('#exportar').hidden = v !== 'editor';
   if (v === 'inicio') pintaLista(); if (v === 'poses') pintaPoses(); if (v === 'cenarios') Cen.abre(); if (v === 'editor') Guarda.personagens().then(l => { listaPers = l.map(r => [r.id, r.nome]); pintaEditor(); });
   if (v === 'editor' && S) tenta(async () => { for (const a of S.p.audios) await carregaSom(a.arquivo); })();
@@ -93,6 +99,7 @@ function menuProjeto(e, r) {
     { t: 'Apagar', ic: 'lixo', perigo: true, f: () => apagaProjeto(r) }]);
 }
 async function pintaLista() {
+  achaRecente();
   await salvaJa(); const q = $('#busca').value.trim().toLowerCase(), ord = $('#ordem').value, o = Pastas.ler();
   if (pastaAt && !o.pastas.some(x => x.id === pastaAt)) pastaAt = '';
   const todos = (await Guarda.projetos()).sort((a, b) => ord === 'nome' ? a.p.nome.localeCompare(b.p.nome, 'pt') : ord === 'criado' ? a.p.criadoEm - b.p.criadoEm : b.p.mudadoEm - a.p.mudadoEm);
@@ -502,4 +509,4 @@ addEventListener('pagehide', () => { if (S && salvar) Guarda.salvar(S.p, { mini:
 addEventListener('visibilitychange', () => { if (document.hidden) tenta(salvaJa)(); });
 // para a IA, no console: PN.faz('pose', { t: 1, pose: 'aponta' })
 window.PN = { get projeto() { return S?.p; }, sons, faz: (n, a) => S.faz(n, a), novo, abrir, porVoz, porSom, porMidia, ir, importar: (files, troca) => Poses.recebe(files, troca), tempo: v => { parar(); t = v; pintaEditor(); }, estado: v => estado(S.p, personagens, v), exportar: () => exportar(S.p, personagens, sons) };
-personagens.problems = await obtem('problems'); ir('inicio');
+personagens.problems = await obtem('problems'); ir('inicio'); achaRecente();

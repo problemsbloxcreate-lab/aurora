@@ -38,7 +38,7 @@ test('a ponte diz a versão e desliga quando a página pede', async () => {
   const o = { origin: 'http://127.0.0.1:8935' }, fechou = new Promise(r => f.once('close', r));
   try {
     const d = await new Promise((ok, no) => http.get({ port: 8948, host: '127.0.0.1', path: '/eventos', headers: o }, r => { r.setEncoding('utf8'); r.once('data', b => { ok(JSON.parse(b.slice(6))); r.destroy(); }); }).on('error', no));
-    assert.equal(d.versao, 2); assert.equal(typeof d.comWindows, 'boolean');
+    assert.equal(d.versao, 3); assert.equal(typeof d.comWindows, 'boolean');
     await new Promise((ok, no) => { const q = http.request({ port: 8948, host: '127.0.0.1', path: '/fazer/desligar', method: 'POST', headers: { ...o, 'content-type': 'application/json' } }, r => { ok(); r.resume(); }); q.on('error', no); q.end('{}'); });
     assert.equal(await Promise.race([fechou.then(() => 'desligou'), new Promise(r => setTimeout(() => r('ligada'), 3000))]), 'desligou');
   } finally { f.kill(); fs.rmSync(p, { recursive: true, force: true }); }

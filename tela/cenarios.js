@@ -3,7 +3,7 @@
 // Por que um comando e não um .zip: o Controle de Aplicativo Inteligente do Windows bloqueia .bat baixado pelo navegador (sem "executar assim mesmo").
 import { ic, BLENDER } from './icones.js';
 import { menu } from './menu.js';
-const PONTE = 'http://127.0.0.1:8936', ATIVOS = ['abrindo', 'rodando', 'pausando'], VERSAO_PONTE = 2;
+const PONTE = 'http://127.0.0.1:8936', ATIVOS = ['abrindo', 'rodando', 'pausando'], VERSAO_PONTE = 3;
 export const COMANDO = 'powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://problemsbloxcreate-lab.github.io/aurora/ponte/instalar.ps1 | iex"';
 export const nomeBlender = b => `Blender ${b.versao} · ${b.origem}`;
 export const tempo = s => { if (s == null) return ''; s = Math.max(1, Math.ceil(s)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`; };
@@ -78,6 +78,8 @@ export function ligarCenarios({ $, el, aviso, tenta, janela, fecha }) {
     $('#cen-l').replaceChildren(el('h3', { textContent: 'Cenários' }), ...d.cenarios.map(x => el('button', { className: 'it' + (x === c ? ' on' : ''), onclick: () => { sel = x.id; pinta(); } }, el('span', { textContent: x.nome }), el('small', { textContent: anda(x) }))), bt(d.trazendo ? 'Trazendo o cenário…' : 'Trazer cenário', () => comBlender('trazer', {}, r => { if (r.id) { quer = r.id; pinta(); } }), 'p largo', d.trazendo), bt(d.criando ? 'Criando o cubo…' : 'Criar cubo de teste', () => comBlender('cubo'), 'largo', d.criando));
     $('#cen-b').replaceChildren(...[el('b', { textContent: c?.nome || '' }), el('div', { className: 'esp' }), velha(), bt(usa ? nomeBlender(usa) : 'Escolher o Blender', async () => escolhe()), botaoPonte()].filter(Boolean));
     $('#cen-vazio').hidden = !!c;
+    const ocupado = d.janela ? 'A janela do Windows para escolher o arquivo está aberta. Se não aparecer, clique nela na barra de tarefas.' : d.criando ? 'Criando o cubo de teste no Blender…' : '';
+    let oc = $('#cen-ocupado'); if (!oc) { oc = el('div', { className: 'pg-velha', id: 'cen-ocupado', role: 'status' }); $('#cen-b').after(oc); } oc.hidden = !ocupado; oc.textContent = ocupado;
     mostra(c); if (!c) return $('#cen-d').replaceChildren(); if (pendente) return; // não troca o campo enquanto a pessoa escreve
     const ativo = ATIVOS.includes(r?.estado), outro = d.cenarios.some(x => x !== c && ATIVOS.includes(x.render?.estado)), p = [el('h3', { textContent: 'Render' })], bs = [];
     const inf = c.info, e = escolhas[c.id] ??= {}, ini = e.inicio ?? inf?.inicio, ult = e.fim ?? inf?.fim, n = inf ? quantos(ini, ult, inf.passo) : 1;
@@ -109,7 +111,7 @@ export function ligarCenarios({ $, el, aviso, tenta, janela, fecha }) {
     $('#cen-d').replaceChildren(...p); if (foco && !campo) [...raiz.querySelectorAll('button')].find(b => b.textContent === foco)?.focus();
   }
   function abre(denovo) {
-    if (denovo) { fonte?.close(); fonte = null; ligada = null; } if (fonte) return pinta(); pinta(); fonte = new EventSource(PONTE + '/eventos');
+    if (denovo) { fonte?.close(); fonte = null; ligada = null; } if (fonte) return pinta(); pinta(); fonte = new EventSource(PONTE + '/eventos'); setTimeout(() => { if (ligada == null) { ligada = false; pinta(); } }, 5000);
     fonte.onmessage = e => { if (ligada && e.data === ultimo) return; ultimo = e.data; d = JSON.parse(e.data); ligada = true; pinta(); };
     fonte.onerror = () => { if (ligada !== false) { ligada = false; pinta(); } }; // o navegador religa sozinho quando a ponte volta
   }

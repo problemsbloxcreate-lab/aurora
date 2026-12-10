@@ -7,7 +7,7 @@ const PASTA = path.resolve(process.env.PONTE_PASTA || path.join(AQUI, '../saida/
 const ORIGENS = (process.env.PONTE_ORIGENS || 'http://127.0.0.1:8935,http://localhost:8935,https://estudio.problemsraiz.workers.dev').split(',');
 fs.mkdirSync(CEN, { recursive: true }); fs.mkdirSync(REN, { recursive: true });
 // VERSÃO da ponte: a página compara com a dela e pede para baixar de novo quando esta for mais velha
-const VERSAO = 2;
+const VERSAO = 3;
 // ligada escondida (sem janela), os erros vão para um arquivo que a pessoa pode mandar
 const LOG = path.join(PASTA, 'ponte.log'); { const erro = console.error; console.error = (...a) => { erro(...a); try { fs.appendFileSync(LOG, `[${new Date().toLocaleString('pt-BR')}] ${a.map(x => x?.stack || x).join(' ')}\n`); } catch {} }; }
 // ligar junto com o Windows: um atalho na pasta Inicializar que chama o "Ligar a ponte.bat" escondido
@@ -26,7 +26,7 @@ function cenarios() {
     return { id, nome: le(path.join(CEN, id + '.json'), {}).nome || id, salvoEm: s.mtimeMs, aberto: !!(aj.abertos[id] && vivo(aj.abertos[id])), mini: fs.existsSync(path.join(CEN, id + '.png')), render: t?.visto() || null, info: le(path.join(CEN, id + '.info.json'), null), infoEm: leituras[id] || 0 };
   });
 }
-const tudo = () => ({ versao: VERSAO, comWindows: fs.existsSync(ATALHO), podeIniciar: podeIniciar(), blenders, usando: B.qual(blenders, aj.blender)?.exe || null, criando, trazendo, lendo, cenarios: cenarios() });
+const tudo = () => ({ versao: VERSAO, comWindows: fs.existsSync(ATALHO), podeIniciar: podeIniciar(), blenders, usando: B.qual(blenders, aj.blender)?.exe || null, criando, trazendo, lendo, janela, cenarios: cenarios() });
 let marcado = 0; const avisa = () => { marcado ||= setTimeout(() => { marcado = 0; const m = `data: ${JSON.stringify(tudo())}\n\n`; for (const c of clientes) c.write(m); }, 60); };
 const procura = async () => { blenders = await B.achar(aj.extras); avisa(); };
 const cena = id => { if (!/^[a-z0-9-]+$/.test(id || '') || !fs.existsSync(path.join(CEN, id + '.blend'))) throw falha('Não achei este cenário.', 404); return id; };
@@ -51,7 +51,7 @@ async function reler() {
 const acoes = {
   async trazer() {
     const exe = await usar(); if (trazendo) throw falha('Já estou trazendo um cenário.'); if (janela) throw falha('A janela já está aberta.');
-    let f; janela = true; try { f = process.env.PONTE_TESTE_CENA ? fs.readFileSync(process.env.PONTE_TESTE_CENA, 'utf8').trim() : await B.janelaCena(); /* a variável é só para testes */ } finally { janela = false; } if (!f) return { cancelado: true };
+    let f; janela = true; avisa(); try { f = process.env.PONTE_TESTE_CENA ? fs.readFileSync(process.env.PONTE_TESTE_CENA, 'utf8').trim() : await B.janelaCena(); /* a variável é só para testes */ } finally { janela = false; avisa(); } if (!f) return { cancelado: true };
     if (!/\.blend$/i.test(f) || !fs.existsSync(f)) throw falha('Escolha um arquivo do Blender (.blend).');
     const nome = path.basename(f).slice(0, -6), raiz = nome.normalize('NFD').replace(/[^\x20-\x7e]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'cenario';
     const repete = cenarios().filter(c => c.nome === nome || c.nome.startsWith(nome + ' (')).length; let id = raiz, n = 2; while (fs.existsSync(path.join(CEN, id + '.blend'))) id = raiz + '-' + n++;
@@ -66,8 +66,8 @@ const acoes = {
   async procurar() { await procura(); },
   async escolher({ exe }) { const b = blenders.find(x => x.exe === exe); if (!b) throw falha('Este Blender não está na lista.'); aj.blender = b.exe; guarda(); },
   async local() {
-    if (janela) throw falha('A janela já está aberta.'); janela = true;
-    try { const f = await B.janelaLocal(); if (!f) return { cancelado: true }; const b = await B.conferir(f); if (!b) throw falha('Esse arquivo não é o Blender.'); if (!aj.extras.includes(b.exe)) aj.extras.push(b.exe); aj.blender = b.exe; guarda(); await procura(); } finally { janela = false; }
+    if (janela) throw falha('A janela já está aberta.'); janela = true; avisa();
+    try { const f = await B.janelaLocal(); if (!f) return { cancelado: true }; const b = await B.conferir(f); if (!b) throw falha('Esse arquivo não é o Blender.'); if (!aj.extras.includes(b.exe)) aj.extras.push(b.exe); aj.blender = b.exe; guarda(); await procura(); } finally { janela = false; avisa(); }
   },
   async cubo() {
     const exe = await usar(); if (criando) return; criando = true; avisa();
