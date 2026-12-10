@@ -32,7 +32,7 @@ header{height:52px;display:flex;align-items:center;gap:12px;padding:8px 10px 0;f
 .tr{width:64px;display:grid;justify-items:center;gap:4px;padding:6px 0 7px;border-radius:10px;color:var(--t2);font-size:11px;font-weight:500}.tr:hover{background:var(--f3);color:var(--t)}
 .tr-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--f3);color:var(--t2);font:700 14px/1 system-ui,sans-serif;letter-spacing:-.02em;transition:box-shadow .15s}
 .tr-ic.ic{background:linear-gradient(135deg,#0b3a5c,#118ad0);color:#bfe6ff}.tr-ic.ic:has(svg,img){background:none}.tr-ic.ic:has(svg,img)>span{display:none}.tr-ic.ic svg,.tr-ic.ic img{width:36px;height:36px}
-.tr-ic.ca,.tr-ic.ef{background:var(--acs);color:var(--ac)}.tr-ic.bl{background:var(--f3)}.tr-ic.ed{background:#0c0c0e center/cover no-repeat;color:var(--t2)}
+.tr-ic.ca,.tr-ic.ef{background:var(--acs);color:var(--ac)}.tr-ic.bl{background:#1d1d20;border-radius:8px}.tr-ic.ed{background:#0c0c0e center/cover no-repeat;color:var(--t2)}
 .tr.on{color:var(--ac);font-weight:600}.tr.on .tr-ic{box-shadow:0 0 0 2px var(--f2),0 0 0 4px var(--ac)}.tr.on .tr-ic.ca,.tr.on .tr-ic.ef{background:var(--ac);color:var(--act)}
 .trilho .esp{flex:1}.tr.pe .tr-ic{background:none}
 /* PAINEL pela direita (regra do Sistema Celeste): título de 17 px, X vermelho redondo, entra 24 px pela direita */
@@ -267,7 +267,7 @@ dialog.larga{width:min(1040px,94vw)}.abre-psd{display:flex;gap:16px;align-items:
 /* coluna (10/12/2026): ícones com as cores do Estúdio; pé com tema, conta e atalhos; sem barra de topo fora do Editor */
 .tr-ic.ep{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--fg);border-radius:8px;font:700 15px/1 'Segoe UI',system-ui,sans-serif;letter-spacing:-.03em}
 .tr.on .tr-ic.ep{box-shadow:inset 0 0 0 1.5px var(--fg),0 0 0 2px var(--f2),0 0 0 4px var(--ac)}
-.tr-ic.ed{border-radius:8px;box-shadow:inset 0 0 0 1.5px #a796ff}
+.tr-ic.ed{border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.tr-ic.ed.sem{background:var(--f3)}
 .tr-pe{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px;border-top:1px solid var(--l);width:52px}
 .tr-pe .ep-conta{flex-direction:column!important;gap:6px!important}.tr-pe [data-estudio-conta]{display:contents}
 .tr-bt{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--t2)}.tr-bt:hover{background:var(--f3);color:var(--t)}
