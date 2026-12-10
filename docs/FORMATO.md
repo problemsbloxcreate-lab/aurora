@@ -1,9 +1,9 @@
-# Formato do projeto (versão 4)
+# Formato do projeto (versão 5)
 JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir()` em `nucleo/projeto.js` valida.
 
 | Campo | O que é |
 |---|---|
-| formato, versao, id, nome | `projeto-pngtuber`, 4, id, nome |
+| formato, versao, id, nome | `projeto-pngtuber`, 5, id, nome |
 | largura, altura, fps | 1080 × 1920 (Short) ou 1920 × 1080 (Vídeo), 30 |
 | criadoPor/criadoEm, mudadoPor/mudadoEm | pessoa e hora (ms) |
 | versaoBase | versão da nuvem de onde este veio (etapa 3) |
@@ -12,6 +12,8 @@ JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir(
 | fundo | cor1 (em cima), cor2 (embaixo) |
 | elenco[] | id, personagem, vista, x, y (chão, entre os pés), escala |
 | audios[] | id, arquivo, nome, faixa (`voz` A1, `musica` A2, `efeitos` A3), inicio, corte (s pulados do começo do arquivo), duracao (o trecho que toca), tam (o arquivo inteiro), db (volume do trecho), entrada? (s de entrada suave), quem (só na voz) |
+| midia[] | id, arquivo, nome, tipo (`imagem`, `video`, `audio`), duracao? (vídeo e áudio), w?, h? — a aba Mídia; o comando `audio` também põe o arquivo aqui |
+| imagens[] | id, midia, inicio, duracao, corte (vídeo: s pulados do começo), x, y (centro, em px do quadro), escala (1 = cobre o quadro), frente (na frente do personagem) — faixa V4 |
 | poses[] | id, t, pose, quem, olhos? — vale até a próxima |
 | expressoes[] | id, t, expressao, quem — vale até a próxima; manda na pose |
 | bocas[] | id, t, forma, quem — só aparecem com bocaFala |
@@ -21,7 +23,9 @@ JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir(
 
 Os sons ficam fora do projeto, com nome tirado do conteúdo.
 
-Versão 1 abre sozinha (`converter`): ganha `expressoes` vazia e boca parada. Versão 2: ganha `palavras` vazia e legendas ligadas. Versão 3: os áudios viram voz (A1) e o painel começa no zero.
+Versão 1 abre sozinha (`converter`): ganha `expressoes` vazia e boca parada. Versão 2: ganha `palavras` vazia e legendas ligadas. Versão 3: os áudios viram voz (A1) e o painel começa no zero. Versão 4 → 5: ganha `imagens` vazia e a `midia` nasce dos arquivos de áudio que já havia.
+
+Comandos da mídia: `midia`, `mudarMidia`, `tirarMidia`, `imagem`, `mudarImagem`, `tirarImagem`. Em qualquer lista com tempo: `dividir` {lista, id, t} (corta o bloco na agulha) e `duplicar` {lista, id}. As pastas do lobby não são do projeto: ficam no navegador (`aurora-pastas` no localStorage).
 
 O vídeo sai com a mistura levada a -14 LUFS e pico até -1 dB (`tela/mistura.js`). A música não alonga o vídeo: ele acaba no fim da fala. Volume automático: música 14 dB abaixo da voz; efeito com pico 8 dB acima dela (`nucleo/som.js`).
 

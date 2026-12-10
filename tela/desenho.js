@@ -67,11 +67,18 @@ function legenda(x, proj, P, l) {
   x.restore();
 }
 
+/** Imagem ou vídeo da V4: escala 1 cobre o quadro; centro em (x, y). recursos[arquivo] = ImageBitmap ou <video>. */
+function imagem(x, proj, im, recursos) {
+  const r = recursos?.[im.arquivo]; if (!r) return; const w = r.videoWidth || r.width, h = r.videoHeight || r.height; if (!w || !h) return;
+  const k = Math.max(proj.largura / w, proj.altura / h) * im.escala; x.drawImage(r, im.x - w * k / 2, im.y - h * k / 2, w * k, h * k);
+}
+
 /** Quadro inteiro. O canvas pode ter qualquer tamanho com a mesma proporção. */
-export function quadro(x, proj, personagens, s) {
+export function quadro(x, proj, personagens, s, recursos) {
   const W = proj.largura, H = proj.altura, k = x.canvas.width / W;
   x.setTransform(k, 0, 0, k, 0, 0); x.globalAlpha = 1; x.imageSmoothingQuality = 'high';
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, s.fundo.cor1); g.addColorStop(1, s.fundo.cor2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (const im of s.imagens || []) if (!im.frente) imagem(x, proj, im, recursos);
   x.save();
   if (s.zoom !== 1 || s.camX != null) { // a mesma câmera aproxima no rosto de quem fala
     const e = s.elenco[0], P = personagens[e.personagem], fx = s.camX ?? e.x, fy = s.camY ?? e.y - P.altura * .74 * e.escala;
@@ -79,5 +86,6 @@ export function quadro(x, proj, personagens, s) {
   }
   for (const e of s.elenco) { x.save(); x.translate(e.x, e.y); personagem(x, personagens[e.personagem], e); x.restore(); }
   x.restore();
+  for (const im of s.imagens || []) if (im.frente) imagem(x, proj, im, recursos);
   if (s.legenda) legenda(x, proj, personagens[s.elenco.find(e => e.id === s.legenda.quem)?.personagem], s.legenda);
 }

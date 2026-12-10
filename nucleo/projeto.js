@@ -1,5 +1,6 @@
 // FORMATO DO PROJETO (explicado em docs/FORMATO.md). Sem tela: roda no navegador e no Node.
-export const VERSAO = 4;
+export const VERSAO = 5;
+export const TIPOS_MIDIA = ['imagem', 'video', 'audio'];
 const FAIXAS = ['voz', 'musica', 'efeitos'];
 export const novoMixer = () => Object.fromEntries(FAIXAS.map(f => [f, { db: 0, mudo: false, solo: false }]));
 export const id = (p = 'x') => p + Math.random().toString(36).slice(2, 9);
@@ -14,12 +15,12 @@ export function novoProjeto({ nome = 'Sem nome', autor = 'Sem nome', largura = 1
     fundo: { cor1: '#f2b05e', cor2: '#d9713c' },
     elenco: [{ id: 'e1', personagem, vista: 'frente', x: 540, y: 2080, escala: 1.05 }],
     mixer: novoMixer(),
-    audios: [], poses: [], expressoes: [], bocas: [], camera: [], legendas: [], palavras: [],
+    midia: [], imagens: [], audios: [], poses: [], expressoes: [], bocas: [], camera: [], legendas: [], palavras: [],
   };
 }
 
 const num = v => typeof v === 'number' && Number.isFinite(v);
-const LISTAS = { audios: ['inicio', 'duracao', 'corte', 'tam'], poses: ['t'], expressoes: ['t'], bocas: ['t'], camera: ['t', 'zoom'], legendas: ['t', 'fim'], palavras: ['t', 'fim'] };
+const LISTAS = { imagens: ['inicio', 'duracao', 'corte', 'escala'], audios: ['inicio', 'duracao', 'corte', 'tam'], poses: ['t'], expressoes: ['t'], bocas: ['t'], camera: ['t', 'zoom'], legendas: ['t', 'fim'], palavras: ['t', 'fim'] };
 
 /** Traz um projeto antigo para a versão de hoje (numa cópia). */
 export function converter(p) {
@@ -28,6 +29,7 @@ export function converter(p) {
   if (n.versao < 2) n = { ...n, versao: 2, expressoes: n.expressoes || [], opcoes: { ...n.opcoes, bocaFala: false } }; // v2: boca parada na expressão da cena
   if (n.versao < 3) n = { ...n, versao: 3, palavras: [], opcoes: { ...n.opcoes, legendas: true } }; // v3: transcrição palavra por palavra
   if (n.versao < 4) n = { ...n, versao: 4, mixer: novoMixer(), opcoes: { ...n.opcoes, abaixaMusica: false }, audios: n.audios.map(a => ({ ...a, faixa: 'voz', corte: 0, tam: a.duracao, db: 0 })) }; // v4: música, efeitos e o painel Áudio total
+  if (n.versao < 5) n = { ...n, versao: 5, imagens: [], midia: [...new Map(n.audios.map(a => [a.arquivo, { id: id('m'), arquivo: a.arquivo, nome: a.nome, tipo: 'audio', duracao: a.tam }])).values()] }; // v5: aba Mídia e faixa de imagens e vídeos
   return n;
 }
 
@@ -49,6 +51,10 @@ export function conferir(p) {
       if (it.id) { if (ids.has(it.id)) e.push(`id repetido: ${it.id}`); ids.add(it.id); }
     });
   }
+  if (!Array.isArray(p.midia)) e.push('falta a lista midia');
+  const mid = new Map((p.midia || []).map(m => [m.id, m]));
+  (p.midia || []).forEach((m, i) => { if (!m.id || !m.arquivo) e.push(`midia[${i}] sem id ou arquivo`); if (!TIPOS_MIDIA.includes(m.tipo)) e.push(`midia[${i}]: tipo desconhecido`); if (m.id && ids.has(m.id)) e.push(`id repetido: ${m.id}`); ids.add(m.id); });
+  (p.imagens || []).forEach((x, i) => { const m = mid.get(x.midia); if (!m || m.tipo === 'audio') e.push(`imagens[${i}]: mídia "${x.midia}" não é imagem nem vídeo do projeto`); if (!num(x.x) || !num(x.y)) e.push(`imagens[${i}]: lugar inválido`); if (!(x.duracao > 0)) e.push(`imagens[${i}].duracao inválida`); });
   (p.audios || []).forEach((x, i) => { if (!FAIXAS.includes(x.faixa)) e.push(`audios[${i}]: faixa desconhecida`); if (!num(x.db)) e.push(`audios[${i}].db inválido`); if (x.corte + x.duracao > x.tam + 1e-3) e.push(`audios[${i}] passa do fim do arquivo`); });
   for (const f of FAIXAS) if (!p.mixer?.[f] || !num(p.mixer[f].db)) e.push(`falta o volume da faixa ${f}`);
   (p.camera || []).forEach((x, i) => { if (!(x.zoom > 0)) e.push(`camera[${i}].zoom inválido`); });
@@ -63,6 +69,7 @@ export function duracao(p) {
   const sons = p.audios.some(a => a.faixa !== 'musica') ? p.audios.filter(a => a.faixa !== 'musica') : p.audios;
   for (const a of sons) d = Math.max(d, a.inicio + a.duracao);
   for (const l of p.legendas) d = Math.max(d, l.fim);
+  for (const x of p.imagens || []) d = Math.max(d, x.inicio + x.duracao);
   for (const x of [...p.poses, ...p.expressoes]) d = Math.max(d, x.t + .5);
   return d || 3;
 }

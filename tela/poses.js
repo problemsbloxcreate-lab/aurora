@@ -5,10 +5,11 @@ import { personagem } from './desenho.js';
 import { Guarda } from './guarda.js';
 import * as Imp from './importar.js';
 import { ic, btIc } from './icones.js';
+import { menu } from './menu.js';
 
 let $, el, tenta, aviso, janela, fecha, personagens, obtem, aoMudar;
 export const liga = o => ({ $, el, tenta, aviso, janela, fecha, personagens, obtem, aoMudar } = o);
-let quem = 'problems', poseAtual = '', pv = {}, regs = [], reg = null, arrasto = null, vista = 'poses', filtro = 'todas', exPv = '';
+let quem = 'problems', poseAtual = '', pv = {}, regs = [], reg = null, vista = 'poses', filtro = 'todas', exPv = '', alvo = null, cam = { z: 1, x: 0, y: 0 };
 const semMov = { x: 0, y: 0, escala: 1, sx: 1, sy: 1 };
 export function boneco(c, P, e, perto) { const x = c.getContext('2d'), k = c.height / (perto ? 1460 : 1440); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, c.width / 2, (perto ? 1420 : 1390) * k); personagem(x, P, { ...semMov, ...e }); }
 /** Desenha o personagem com a caixa (em unidades do personagem) ocupando o canvas inteiro. */
@@ -20,10 +21,10 @@ export const caixaRosto = P => { const B = { olhos: 'aberto', boca: 'fechada', .
 const caixaBraco = (P, b) => { const r = uniao(Object.values(P[b] || {}).flatMap(o => Object.values(o))); return r ? quadrado(r, 1.08) : { x: -500, y: -1300, w: 1000, h: 1000 }; };
 export function daPose(P, id, expr) { const p = P.poses[id], X = P.expressoes?.[expr] || {}, B = { olhos: 'aberto', boca: 'fechada', ...P.base }, a = k => X[k] || p[k] || B[k] || null; return { pose: id, olhos: a('olhos'), boca: a('boca'), sobrancelhas: a('sobrancelhas'), rosto: a('rosto'), giro: p.giro || 0 }; }
 const LADO = { E: ['bracoE', 'Gesto no braço da esquerda'], D: ['bracoD', 'Gesto no braço da direita'], 2: ['dois', 'Os dois braços'] };
-export const cartaoPose = (P, id, i, on, clica) => {
+export const cartaoPose = (P, id, i, on, clica, noMenu) => {
   const c = el('canvas', { width: 280, height: 320 }), p = P.poses[id]; boneco(c, P, daPose(P, id));
   const lado = LADO[p.lado]; const ld = lado ? el('span', { className: 'lado', title: lado[1] }, ic(lado[0])) : null;
-  return el('button', { className: 'po' + (on ? ' on' : ''), onclick: clica, title: p.nome + (i < 9 ? ` (tecla ${i + 1})` : '') }, c, el('span', { textContent: p.nome }), i < 9 ? el('i', { className: 'tec', textContent: i + 1 }) : null, ld, p.minha ? el('i', { className: 'meu', title: 'Pose salva por você' }, ic('estrela', 14)) : null);
+  return el('button', { className: 'po' + (on ? ' on' : ''), onclick: clica, oncontextmenu: noMenu, title: p.nome + (i < 9 ? ` (tecla ${i + 1})` : '') }, c, el('span', { textContent: p.nome }), i < 9 ? el('i', { className: 'tec', textContent: i + 1 }) : null, ld, p.minha ? el('i', { className: 'meu', title: 'Pose salva por você' }, ic('estrela', 14)) : null);
 };
 /** Miniaturas clicáveis de um tipo (olhos, boca, bracoE, bracoD, expressao). */
 export function miniaturas(P, tipo, atual, clica, base = {}) {
@@ -48,6 +49,9 @@ const filtrar = (P, f) => Object.keys(P.poses).filter(id => { const p = P.poses[
 
 /** Abre o Camarim já neste personagem. */
 export const escolher = async id => { quem = id; poseAtual = ''; pv = {}; exPv = ''; };
+/** Abre a pose no camarim de testes (botão direito no editor). */
+export const testar = async (id, pose) => { const P = personagens[id]; quem = id; poseAtual = pose; exPv = ''; vista = 'testes'; const p = P.poses[pose]; pv = { bracoE: p.bracoE, bracoD: p.bracoD, ...daPose(P, pose) }; };
+const apagaMinha = (P, id) => tenta(async () => { const m = await Guarda.minhasPoses(P.id); delete m[id]; await Guarda.salvarMinhas(P.id, m); delete P.poses[id]; if (poseAtual === id) poseAtual = P.padrao; aoMudar(P.id); await pinta(); aviso('Pose apagada.'); })();
 export async function pinta() {
   regs = await Guarda.personagens(); if (quem !== 'problems' && !regs.some(r => r.id === quem)) quem = 'problems';
   reg = regs.find(r => r.id === quem) || null; const P = personagens[quem] ??= await obtem(quem); if (!P.poses[poseAtual]) { poseAtual = P.padrao; pv = {}; }
@@ -68,18 +72,17 @@ export async function pinta() {
 function pintaGrade(P) {
   const todas = Object.keys(P.poses), n = filtrar(P, filtro), conta = f => filtrar(P, f).length;
   const filtros = el('div', { className: 'cam-filtro ch' }, ...[['todas', 'Todas', 'grade'], ['dois', 'Dois braços', 'dois'], ['E', 'Braço da esquerda', 'bracoE'], ['D', 'Braço da direita', 'bracoD'], ['minhas', 'Minhas', 'estrela']].filter(([f]) => f === 'todas' || conta(f)).map(([f, t, i]) => el('button', { className: filtro === f ? 'on' : '', onclick: () => { filtro = f; pinta(); } }, ic(i, 14), `${t} · ${conta(f)}`)));
-  const grade = el('div', { className: 'ps' }, ...(n.length ? n : todas).map(id => cartaoPose(P, id, todas.indexOf(id), id === poseAtual, () => { poseAtual = id; pinta(); })));
+  const grade = el('div', { className: 'ps' }, ...(n.length ? n : todas).map(id => cartaoPose(P, id, todas.indexOf(id), id === poseAtual, () => { poseAtual = id; pinta(); }, e => menu(e, [{ t: 'Ver esta pose', ic: 'olho', f: () => { poseAtual = id; pinta(); } }, { t: 'Mexer no camarim de testes', ic: 'desenho', f: () => { testar(P.id, id); pinta(); } }, P.poses[id].minha ? '-' : null, P.poses[id].minha ? { t: 'Apagar pose', ic: 'lixo', perigo: true, f: () => apagaMinha(P, id) } : null]))));
   const c = el('canvas', { width: 540, height: 640, className: 'cam-pv' }), p = P.poses[poseAtual]; boneco(c, P, { bracoD: p.bracoD, bracoE: p.bracoE, ...daPose(P, poseAtual, exPv) }, true);
   const lado = el('aside', { className: 'pn d cam-d' }, c, el('b', { textContent: p.nome }),
-    el('div', { className: 'ch' }, el('button', { onclick: () => { vista = 'testes'; pv = { bracoE: p.bracoE, bracoD: p.bracoD, ...daPose(P, poseAtual, exPv) }; pinta(); } }, ic('desenho', 15), 'Mexer no camarim de testes'), p.minha ? el('button', { onclick: tenta(async () => { const m = await Guarda.minhasPoses(P.id); delete m[poseAtual]; await Guarda.salvarMinhas(P.id, m); delete P.poses[poseAtual]; poseAtual = P.padrao; aoMudar(P.id); await pinta(); aviso('Pose apagada.'); }) }, ic('lixo', 15), 'Apagar') : null),
+    el('div', { className: 'ch' }, el('button', { onclick: () => { vista = 'testes'; pv = { bracoE: p.bracoE, bracoD: p.bracoD, ...daPose(P, poseAtual, exPv) }; pinta(); } }, ic('desenho', 15), 'Mexer no camarim de testes'), p.minha ? el('button', { onclick: () => apagaMinha(P, poseAtual) }, ic('lixo', 15), 'Apagar') : null),
     Object.keys(P.expressoes || {}).length > 1 ? TIT_G('rosto', 'Ver com a expressão') : null, miniaturas(P, 'expressao', exPv || (p.olhos || p.boca ? '' : Object.keys(P.expressoes)[0]), k => { exPv = k; pinta(); }, { bracoE: p.bracoE, bracoD: p.bracoD }));
   $('#cam-corpo').replaceChildren(el('div', { className: 'ps-cx' }, filtros, grade), lado);
 }
 function pintaTestes(P) {
   const p0 = P.poses[poseAtual] || P.poses[P.padrao], B = { olhos: 'aberto', boca: 'fechada', ...P.base }, a = { bracoE: p0.bracoE, bracoD: p0.bracoD, olhos: p0.olhos || B.olhos, boca: p0.boca || B.boca, sobrancelhas: B.sobrancelhas, rosto: B.rosto, ...pv };
   const atual = { ...a, pose: poseAtual || P.padrao, giro: 0 }, muda = o => { Object.assign(pv, a, o); pinta(); };
-  const c = el('canvas', { width: 540, height: 640, id: 'pv' }); boneco(c, P, atual, true);
-  const col = (b, tit, icone) => el('div', { className: 't-col' }, TIT_G(icone, tit), miniaturas(P, b, a[b], k => muda({ [b]: k }), a) || el('p', { className: 'fraco', textContent: 'Este personagem não tem braço separado.' }));
+  const col = (b, tit, icone) => el('div', { className: 't-col' + (alvo === b ? ' alvo' : ''), 'data-parte': b }, TIT_G(icone, tit), miniaturas(P, b, a[b], k => muda({ [b]: k }), a) || el('p', { className: 'fraco', textContent: 'Este personagem não tem braço separado.' }));
   const salva = () => { const nome = el('input', { className: 'campo', placeholder: 'Ex.: Pensando', maxLength: 40, ariaLabel: 'Nome da pose' });
     janela('Salvar como pose', [el('p', { textContent: 'A pose fica na lista "Minhas" e no editor. Com olhos e boca diferentes do normal, ela só entra quando alguém escolhe.' }), nome], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Salvar', onclick: tenta(async () => {
       const n = nome.value.trim() || 'Minha pose', m = await Guarda.minhasPoses(P.id), id = 'minha-' + Date.now().toString(36), solto = Object.keys(P.bracoE || {})[0];
@@ -90,27 +93,64 @@ function pintaTestes(P) {
   const exps = Object.entries(P.expressoes || {}), expAt = exps.find(([, x]) => (x.olhos || B.olhos) === a.olhos && (x.boca || B.boca) === a.boca)?.[0];
   $('#cam-corpo').replaceChildren(el('div', { className: 'teste' },
     col('bracoE', 'Braço da esquerda', 'bracoE'),
-    el('div', { className: 't-meio' }, c, el('div', { className: 't-acoes' }, el('button', { className: 'bt', onclick: () => { pv = {}; pinta(); } }, ic('desfazer', 16), 'Voltar ao normal'), el('button', { className: 'bt p', onclick: salva }, ic('salvar', 16), 'Salvar como pose')), el('p', { className: 'fraco', textContent: reg ? 'Arraste uma peça no boneco para mudar de lugar.' : 'Escolha cada braço e o rosto. Para mover peças, use um PSD importado.' })),
+    el('div', { className: 't-meio' }, viewport(P, atual, a, muda), el('div', { className: 't-acoes' }, el('button', { className: 'bt', onclick: () => { pv = {}; alvo = null; pinta(); } }, ic('desfazer', 16), 'Voltar ao normal'), el('button', { className: 'bt p', onclick: salva }, ic('salvar', 16), 'Salvar como pose'))),
     col('bracoD', 'Braço da direita', 'bracoD'),
     el('div', { className: 't-rosto' },
       el('div', { className: 't-exp' }, TIT_G('rosto', 'Expressão pronta'), el('div', { className: 'ch' }, ...exps.map(([k, x]) => el('button', { className: k === expAt ? 'on' : '', onclick: () => muda({ olhos: x.olhos || B.olhos, boca: x.boca || B.boca, ...(x.sobrancelhas ? { sobrancelhas: x.sobrancelhas } : {}), ...(x.rosto ? { rosto: x.rosto } : {}) }) }, x.nome)))),
-      el('div', {}, TIT_G('olhos', 'Olhos'), miniaturas(P, 'olhos', a.olhos, k => muda({ olhos: k }), a) || el('p', { className: 'fraco', textContent: 'Sem olhos separados.' })),
-      el('div', {}, TIT_G('boca', 'Boca'), miniaturas(P, 'boca', a.boca, k => muda({ boca: k }), a) || el('p', { className: 'fraco', textContent: 'Sem boca separada.' })),
+      el('div', { className: alvo === 'olhos' ? 'alvo' : '', 'data-parte': 'olhos' }, TIT_G('olhos', 'Olhos'), miniaturas(P, 'olhos', a.olhos, k => muda({ olhos: k }), a) || el('p', { className: 'fraco', textContent: 'Sem olhos separados.' })),
+      el('div', { className: alvo === 'boca' ? 'alvo' : '', 'data-parte': 'boca' }, TIT_G('boca', 'Boca'), miniaturas(P, 'boca', a.boca, k => muda({ boca: k }), a) || el('p', { className: 'fraco', textContent: 'Sem boca separada.' })),
       ...(Object.keys(P.sobrancelhas || {}).length > 1 ? [el('div', {}, TIT_G('rosto', 'Sobrancelhas'), miniaturas(P, 'sobrancelhas', a.sobrancelhas, k => muda({ sobrancelhas: k }), a))] : []))));
-  arrastar(P, atual);
+  document.querySelector('.alvo .fc.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
-// ARRASTAR PEÇA na prévia: pega a peça de cima no ponto (pela caixa) e move o grupo inteiro dela (ex.: todas as bocas)
-function arrastar(P, atual) {
-  const c = $('#pv'); if (!c) return; if (!reg) { c.onpointerdown = null; c.style.cursor = ''; return; } c.style.cursor = 'grab';
-  const un = ev => { const r = c.getBoundingClientRect(), k = c.height / 1460, f = Math.min(r.width / c.width, r.height / c.height), ox = r.left + (r.width - c.width * f) / 2, oy = r.top + (r.height - c.height * f) / 2, px = (ev.clientX - ox) / f, py = (ev.clientY - oy) / f; return { x: (px - c.width / 2) / k, y: (py - 1420 * k) / k }; };
-  const pecaDe = (nome) => nome === 'pupilas' ? P.pupilas?.[0] : nome === 'olhos' ? P.olhos[atual.olhos] : nome === 'boca' ? P.boca[atual.boca] : nome === 'sobrancelhas' ? P.sobrancelhas?.[atual.sobrancelhas] : nome === 'rosto' ? P.rosto?.[atual.rosto] : nome.startsWith('braco') ? P[nome.split('.')[0]][atual[nome.split('.')[0]]]?.[nome.split('.')[1]] : P.pecas[nome];
-  c.onpointerdown = ev => {
-    const u = un(ev), nome = [...P.ordem].reverse().find(n => { const p = pecaDe(n); return p && u.x >= p.x && u.x <= p.x + p.w && u.y >= p.y && u.y <= p.y + p.h; }); if (!nome) return;
-    const g = Imp.grupoDe(nome), l = Imp.pecasDoGrupo(P, g), ini = l.map(p => [p.x, p.y]); arrasto = { g, u, d: { x: 0, y: 0 } }; c.setPointerCapture(ev.pointerId); c.style.cursor = 'grabbing';
-    c.onpointermove = e => { const v = un(e); arrasto.d = { x: v.x - u.x, y: v.y - u.y }; l.forEach((p, i) => { p.x = ini[i][0] + arrasto.d.x; p.y = ini[i][1] + arrasto.d.y; }); boneco(c, P, atual, true); };
-    c.onpointerup = tenta(async () => { c.onpointermove = c.onpointerup = null; c.style.cursor = 'grab'; const { d } = arrasto; arrasto = null; l.forEach((p, i) => { p.x = ini[i][0]; p.y = ini[i][1]; }); if (Math.hypot(d.x, d.y) < 2) return boneco(c, P, atual, true);
-      const novo = await Imp.mover(reg, g, d.x, d.y); personagens[reg.id] = await Imp.montar(novo); await pinta(); aoMudar(reg.id); aviso('Peça movida. Vale nos projetos que usam este personagem.'); });
+// VIEWPORT do camarim de testes (no jeito de uma game engine): fundo quadriculado, rodinha = zoom no ponto, arrastar o fundo = andar,
+// clique numa peça = quadrado de seleção (e a coluna dela acende), botão direito = trocar a peça. Com PSD importado, arrastar a peça escolhida muda o lugar dela.
+const PARTES = { bracoE: 'Braço da esquerda', bracoD: 'Braço da direita', olhos: 'Olhos', boca: 'Boca' };
+function viewport(P, atual, a, muda) {
+  const c = el('canvas', { id: 'pv', ariaLabel: 'Prévia do personagem' }), info = el('span', { className: 'vp-z' }), nome = el('span', { className: 'vp-sel' });
+  const caixa = el('div', { className: 'vp', tabIndex: 0 }, c, el('div', { className: 'vp-bar' }, btIc(el, 'menos', 'Afastar', () => zoom(1 / 1.25)), info, btIc(el, 'mais', 'Aproximar', () => zoom(1.25)), btIc(el, 'enquadrar', 'Enquadrar (tecla F)', () => { cam = { z: 1, x: 0, y: 0 }; desenha(); })), nome, el('span', { className: 'vp-dica', textContent: 'Rodinha: zoom · arraste o fundo: andar · clique numa peça: escolher' }));
+  let hover = null, mov = null; const dpr = () => devicePixelRatio || 1;
+  const base = () => c.clientHeight / (P.altura * 1.18), k = () => base() * cam.z;
+  const org = () => [c.clientWidth / 2 + cam.x, c.clientHeight / 2 + cam.y + P.altura * .5 * k()]; // pés do personagem
+  const deTela = ev => { const r = c.getBoundingClientRect(), [ox, oy] = org(); return { x: (ev.clientX - r.left - ox) / k(), y: (ev.clientY - r.top - oy) / k() }; };
+  const pecasDe = g => g === 'olhos' ? [P.olhos[a.olhos]] : g === 'boca' ? [P.boca[a.boca]] : Object.values(P[g]?.[a[g]] || {});
+  const caixaDe = g => uniao(pecasDe(g));
+  const grupoNo = u => { for (const n of [...P.ordem].reverse()) { const g = n.split('.')[0]; if (!PARTES[g]) continue; if (pecasDe(g).some(p => p && u.x >= p.x && u.x <= p.x + p.w && u.y >= p.y && u.y <= p.y + p.h)) return g; } return null; };
+  function desenha() {
+    const d = dpr(), W = c.clientWidth, H = c.clientHeight; if (!W) return; if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    const x = c.getContext('2d'), K = k(), [ox, oy] = org(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+    x.setTransform(d, 0, 0, d, 0, 0); x.strokeStyle = 'rgba(127,127,127,.35)'; x.lineWidth = 1; x.setLineDash([]); x.beginPath(); x.moveTo(0, oy + .5); x.lineTo(W, oy + .5); x.stroke(); // chão
+    x.setTransform(d * K, 0, 0, d * K, d * ox, d * oy); personagem(x, P, { ...semMov, ...atual });
+    x.setTransform(d, 0, 0, d, 0, 0);
+    const quadro = (g, forte) => { const b = caixaDe(g); if (!b) return; const X = ox + b.x * K, Y = oy + b.y * K, w = b.w * K, h = b.h * K, cor = getComputedStyle(caixa).getPropertyValue('--ac').trim() || '#5cc4ff';
+      x.strokeStyle = cor; x.lineWidth = forte ? 1.5 : 1; x.setLineDash(forte ? [6, 4] : [3, 3]); x.globalAlpha = forte ? 1 : .6; x.strokeRect(Math.round(X) + .5, Math.round(Y) + .5, Math.round(w), Math.round(h)); x.globalAlpha = 1; x.setLineDash([]);
+      if (forte) { x.fillStyle = cor; for (const [u, v] of [[X, Y], [X + w, Y], [X, Y + h], [X + w, Y + h]]) x.fillRect(Math.round(u) - 3, Math.round(v) - 3, 6, 6);
+        x.font = '600 11px system-ui,sans-serif'; const t = PARTES[g], tw = x.measureText(t).width + 12; x.fillRect(Math.round(X), Math.round(Y) - 20, tw, 18); x.fillStyle = '#04223a'; x.fillText(t, Math.round(X) + 6, Math.round(Y) - 7); } };
+    if (hover && hover !== alvo) quadro(hover, false); if (alvo) quadro(alvo, true);
+    info.textContent = Math.round(cam.z * 100) + '%'; nome.textContent = alvo ? PARTES[alvo] : ''; nome.hidden = !alvo;
+  }
+  const zoom = (f, cx = c.clientWidth / 2, cy = c.clientHeight / 2) => { const z = Math.max(.25, Math.min(8, cam.z * f)), r = z / cam.z, [ox, oy] = org(); cam.x += (cx - ox) * (1 - r); cam.y += (cy - oy) * (1 - r); cam.z = z; desenha(); };
+  c.addEventListener('wheel', e => { e.preventDefault(); const r = c.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  c.onpointermove = e => { if (mov) return; const g = grupoNo(deTela(e)); if (g !== hover) { hover = g; c.style.cursor = g ? (reg && g === alvo ? 'move' : 'pointer') : 'grab'; desenha(); } };
+  c.onpointerleave = () => { if (!mov && hover) { hover = null; desenha(); } };
+  c.onpointerdown = e => {
+    if (e.button === 2) return; const u = deTela(e), g = e.button === 1 ? null : grupoNo(u), x0 = e.clientX, y0 = e.clientY; c.setPointerCapture(e.pointerId);
+    if (g && reg && g === alvo) { // mover a peça (só personagem importado)
+      const nomes = P.ordem.filter(n => n.split('.')[0] === g), gr = Imp.grupoDe(nomes[0]), l = Imp.pecasDoGrupo(P, gr), ini = l.map(p => [p.x, p.y]); mov = { d: { x: 0, y: 0 } }; c.style.cursor = 'grabbing';
+      c.onpointermove = ev => { const v = deTela(ev); mov.d = { x: v.x - u.x, y: v.y - u.y }; l.forEach((p, i) => { p.x = ini[i][0] + mov.d.x; p.y = ini[i][1] + mov.d.y; }); desenha(); };
+      c.onpointerup = tenta(async () => { c.onpointermove = c.onpointerup = null; const { d } = mov; mov = null; l.forEach((p, i) => { p.x = ini[i][0]; p.y = ini[i][1]; }); if (Math.hypot(d.x, d.y) < 2) return desenha();
+        const novo = await Imp.mover(reg, gr, d.x, d.y); personagens[reg.id] = await Imp.montar(novo); await pinta(); aoMudar(reg.id); aviso('Peça movida. Vale nos projetos que usam este personagem.'); });
+      return;
+    }
+    const cx = cam.x, cy = cam.y; let andou = false; mov = {}; c.style.cursor = 'grabbing';
+    c.onpointermove = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 3) andou = true; if (andou) { cam.x = cx + ev.clientX - x0; cam.y = cy + ev.clientY - y0; desenha(); } };
+    c.onpointerup = () => { c.onpointermove = null; c.onpointerup = null; mov = null; c.style.cursor = 'grab'; if (andou) return; const v = g || null; if (v !== alvo) { alvo = v; pinta(); } };
   };
+  c.oncontextmenu = e => { const g = grupoNo(deTela(e)); if (!g) return menu(e, [{ t: 'Enquadrar', ic: 'enquadrar', tecla: 'F', f: () => { cam = { z: 1, x: 0, y: 0 }; desenha(); } }, { t: 'Voltar ao normal', ic: 'desfazer', f: () => { pv = {}; alvo = null; pinta(); } }]);
+    alvo = g; const ks = Object.keys(g === 'olhos' || g === 'boca' ? P[g] : P[g] || {}), p0 = P.poses[atual.pose] || {}, B = { olhos: 'aberto', boca: 'fechada', ...P.base }, normal = g.startsWith('braco') ? p0[g] : p0[g] || B[g];
+    menu(e, [...ks.slice(0, 14).map(k => ({ t: rotulo(P, g, k), ic: k === a[g] ? 'check' : null, f: () => muda({ [g]: k }) })), '-', { t: 'Voltar ao normal', ic: 'desfazer', off: a[g] === normal, f: () => muda({ [g]: normal }) }, { t: 'Tirar a seleção', ic: 'x', f: () => { alvo = null; pinta(); } }]); desenha(); };
+  caixa.onkeydown = e => { if (e.key === 'f' || e.key === 'F') { e.preventDefault(); e.stopPropagation(); cam = { z: 1, x: 0, y: 0 }; desenha(); } else if (e.key === 'Escape' && alvo) { alvo = null; pinta(); } else if (e.key === '+' || e.key === '=') zoom(1.25); else if (e.key === '-') zoom(1 / 1.25); };
+  const ro = new ResizeObserver(() => c.isConnected ? desenha() : ro.disconnect()); ro.observe(c); requestAnimationFrame(desenha);
+  return caixa;
 }
 const exemplo = () => tenta(async () => { const ja = regs.find(r => r.nome === 'Boneco de exemplo'); if (ja) { quem = ja.id; poseAtual = ''; pv = {}; return pinta(); } aviso('Abrindo o boneco de exemplo…'); const b = await (await fetch(new URL('../personagens/exemplos/boneco.psd', import.meta.url))).blob(); await recebe([new File([b], 'Boneco de exemplo.psd')]); })();
 function escolhe(troca, pasta) {

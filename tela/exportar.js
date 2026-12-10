@@ -21,7 +21,11 @@ async function codificaSom(buf) {
   return { tipo: 'som', escala: TAXA, passo: 1024, pedacos, config: config || new Uint8Array([0x11, 0x90]), canais: 2, taxa: TAXA, pular: Math.max(0, pedacos.length - Math.ceil(buf.length / 1024)) * 1024, dura: buf.length };
 }
 
-export async function exportar(proj, personagens, sons, { avisa = () => {}, sinal } = {}) {
+// vídeo da V4: pula o <video> até o quadro certo e espera ele chegar (no máximo 1 s)
+const ir = (v, tl) => Math.abs(v.currentTime - tl) < 1e-3 && v.readyState >= 2 ? null : new Promise(ok => { const fim = () => { clearTimeout(z); v.removeEventListener('seeked', fim); ok(); }, z = setTimeout(fim, 1000); v.addEventListener('seeked', fim); v.currentTime = tl; });
+export async function sincronizaVideos(s, recursos) { for (const im of s.imagens || []) { const v = recursos?.[im.arquivo]; if (im.tipo === 'video' && v) { if (!v.paused) v.pause(); await ir(v, Math.min(im.tl, (v.duration || 1e9) - .01)); } } }
+
+export async function exportar(proj, personagens, sons, { avisa = () => {}, sinal, recursos } = {}) {
   if (typeof VideoEncoder === 'undefined') throw Error('este navegador não grava vídeo');
   const W = proj.largura, H = proj.altura, seg = duracao(proj), total = Math.ceil(seg * proj.fps - 1e-6);
   const cfg = { codec: 'avc1.640028', width: W, height: H, bitrate: 14e6, framerate: proj.fps, latencyMode: 'quality', avc: { format: 'avc' } };
@@ -36,7 +40,7 @@ export async function exportar(proj, personagens, sons, { avisa = () => {}, sina
   try {
     for (let i = 0; i < total; i++) {
       if (erro) throw erro; sinal?.throwIfAborted();
-      quadro(x, proj, personagens, estado(proj, personagens, i / proj.fps));
+      const s = estado(proj, personagens, i / proj.fps); await sincronizaVideos(s, recursos); quadro(x, proj, personagens, s, recursos);
       const f = new VideoFrame(cv, { timestamp: Math.round(i / proj.fps * 1e6), duration: Math.round(1e6 / proj.fps) }); e.encode(f, { keyFrame: i % (proj.fps * 2) === 0 }); f.close();
       while (e.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 2));
       if (i % 5 === 0) { avisa(i / total * .95); await new Promise(r => setTimeout(r)); }

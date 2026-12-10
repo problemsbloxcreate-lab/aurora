@@ -38,8 +38,11 @@ export function estado(proj, personagens, t) {
       boca: proj.opcoes.bocaFala && forma !== 'fechada' && parecida(P.boca, forma) || acha('boca'), sx, sy, giro: (pose.giro || 0) * u,
     };
   });
+  // imagens e vídeos da V4: tl = o tempo dentro do arquivo (vídeo)
+  const mid = new Map((proj.midia || []).map(m => [m.id, m]));
+  const imagens = (proj.imagens || []).filter(x => x.inicio <= t + 1e-6 && t < x.inicio + x.duracao).map(x => { const m = mid.get(x.midia); return { id: x.id, arquivo: m.arquivo, tipo: m.tipo, w: m.w, h: m.h, tl: x.corte + t - x.inicio, x: x.x, y: x.y, escala: x.escala, frente: !!x.frente }; });
   return {
-    t, fundo: proj.fundo, zoom: cam?.zoom || 1, camX: cam?.x ?? null, camY: cam?.y ?? null, elenco,
+    t, imagens, fundo: proj.fundo, zoom: cam?.zoom || 1, camX: cam?.x ?? null, camY: cam?.y ?? null, elenco,
     legenda: leg ? { texto: leg.texto, dt: t - leg.t, quem: dono(leg) } : null,
   };
 }

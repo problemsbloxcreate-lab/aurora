@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lufs, pico, limitar, volumeAuto, nivel, ganhoFaixa, trechosDeVoz } from '../nucleo/som.js';
-import { novoProjeto, converter, conferir, duracao } from '../nucleo/projeto.js';
+import { novoProjeto, converter, conferir, duracao, VERSAO } from '../nucleo/projeto.js';
 import { aplicar } from '../nucleo/comandos.js';
 
 const T = 48000, seno = (amp, seg, f = 997) => Float32Array.from({ length: Math.round(seg * T) }, (_, i) => amp * Math.sin(2 * Math.PI * f * i / T));
@@ -38,5 +38,5 @@ test('trechos de voz para a música abaixar na fala', () => {
 });
 test('projeto da versão 3 abre na 4 com a voz na faixa A1 e o painel no zero', () => {
   const p = novoProjeto(); p.versao = 3; delete p.mixer; delete p.opcoes.abaixaMusica; p.audios = [{ id: 'a1', arquivo: 'v', nome: 'Voz', inicio: 0, duracao: 4, quem: 'e1' }];
-  const n = converter(p); assert.equal(n.versao, 4); assert.equal(n.audios[0].faixa, 'voz'); assert.equal(n.audios[0].tam, 4); assert.equal(n.mixer.musica.db, 0); assert.equal(n.opcoes.abaixaMusica, false); assert.deepEqual(conferir(n), []);
+  const n = converter(p); assert.equal(n.versao, VERSAO); assert.equal(n.audios[0].faixa, 'voz'); assert.equal(n.audios[0].tam, 4); assert.equal(n.mixer.musica.db, 0); assert.equal(n.opcoes.abaixaMusica, false); assert.deepEqual(conferir(n), []);
 });

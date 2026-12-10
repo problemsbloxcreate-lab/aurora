@@ -24,20 +24,21 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
   <!-- LOBBY: começar, projetos recentes, personagens e atalhos -->
   <section id="s-inicio"><div class="lobby">
     <div class="lb-meio">
-      <h1>Começar</h1>
-      <div class="comecar">
-        <button class="cm" id="novo"><span class="cm-f short"><i data-ic="short" data-tam="30"></i></span><b>Short</b><small>Vertical 9:16 · 1080 × 1920</small></button>
-        <button class="cm" id="novo-video"><span class="cm-f video"><i data-ic="video" data-tam="30"></i></span><b>Vídeo</b><small>Deitado 16:9 · 1920 × 1080</small></button>
-        <button class="cm" id="novo-voz"><span class="cm-f voz"><i data-ic="voz" data-tam="30"></i></span><b>Começar pela voz</b><small>Escolha o áudio: poses e cortes entram sozinhos</small></button>
+      <div class="lb-topo"><h1>Projetos</h1><div class="esp"></div>
+        <button class="cm" id="novo" title="Short vertical 9:16, 1080 × 1920"><span class="cm-f"><i data-ic="short" data-tam="20"></i></span><span><b>Short</b><small>9:16</small></span></button>
+        <button class="cm" id="novo-video" title="Vídeo deitado 16:9, 1920 × 1080"><span class="cm-f"><i data-ic="video" data-tam="20"></i></span><span><b>Vídeo</b><small>16:9</small></span></button>
+        <button class="cm" id="novo-voz" title="Escolha o áudio: as poses e os cortes entram sozinhos"><span class="cm-f"><i data-ic="voz" data-tam="20"></i></span><span><b>Pela voz</b><small>Short pronto</small></span></button>
       </div>
-      <div class="lin"><h2>Projetos recentes</h2><div class="esp"></div><label class="bus-c"><i data-ic="busca" data-tam="16"></i><input class="campo bus" id="busca" placeholder="Buscar projeto" aria-label="Buscar projeto"></label><select class="campo ord" id="ordem" aria-label="Ordenar"><option value="mudado">Mais recentes</option><option value="nome">Nome</option><option value="criado">Criados primeiro</option></select></div>
-      <div class="gr" id="lista"></div>
+      <div class="lin"><nav class="seg" id="onde" aria-label="Onde estão os projetos"></nav><div class="esp"></div><label class="bus-c"><i data-ic="busca" data-tam="15"></i><input class="campo bus" id="busca" placeholder="Buscar projeto" aria-label="Buscar projeto"></label><select class="campo ord" id="ordem" aria-label="Ordenar"><option value="mudado">Mais recentes</option><option value="nome">Nome</option><option value="criado">Criados primeiro</option></select></div>
+      <div class="pastas" id="pastas"></div>
+      <div id="lista"></div>
     </div>
     <aside class="lb-lado">
-      <div class="lb-cx"><div class="lin"><h3><i data-ic="camarim" data-tam="16"></i>Personagens</h3><div class="esp"></div><button class="lk" data-ir="poses">Abrir Camarim</button></div><div id="lb-pers"></div></div>
-      <div class="lb-cx"><h3><i data-ic="teclado" data-tam="16"></i>Atalhos do editor</h3><dl class="atalhos">
-        <dt><kbd>Espaço</kbd></dt><dd>Tocar e parar</dd><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Trocar de pose na agulha</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Um quadro (Shift: dez)</dd>
-        <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Desfazer (Ctrl Y refaz)</dd><dt><kbd>Del</kbd></dt><dd>Tirar o bloco escolhido</dd><dt><kbd>F</kbd></dt><dd>Tela cheia</dd><dt><kbd>Esc</kbd></dt><dd>Tirar a seleção</dd></dl></div>
+      <div class="lb-cx"><div class="lin"><h3><i data-ic="camarim" data-tam="15"></i>Personagens</h3><div class="esp"></div><button class="lk" data-ir="poses">Camarim</button></div><div id="lb-pers"></div></div>
+      <div class="lb-cx"><h3><i data-ic="teclado" data-tam="15"></i>Atalhos do editor</h3>
+        <div class="at-g"><h4>Tocar</h4><dl class="atalhos"><dt><kbd>Espaço</kbd></dt><dd>Tocar e parar</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Um quadro · Shift: dez</dd><dt><kbd>Home</kbd><kbd>End</kbd></dt><dd>Início e fim</dd><dt><kbd>F</kbd></dt><dd>Tela cheia</dd></dl></div>
+        <div class="at-g"><h4>Editar</h4><dl class="atalhos"><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Pose na agulha</dd><dt><kbd>S</kbd></dt><dd>Dividir na agulha</dd><dt><kbd>Del</kbd></dt><dd>Apagar o bloco</dd><dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Desfazer · Ctrl Y refaz</dd><dt><kbd>Esc</kbd></dt><dd>Tirar a seleção</dd></dl></div>
+        <p class="fraco">Botão direito em projetos, poses e blocos abre mais opções.</p></div>
     </aside>
   </div></section>
   <!-- CAMARIM: poses prontas e camarim de testes -->
@@ -48,19 +49,19 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
   <!-- EDITOR: áreas no jeito do Blender, linha do tempo no jeito do Premiere -->
   <section id="s-editor"><div class="cp">
     <div class="meio">
-      <div class="ar cx-e"><div class="ar-c" role="tablist"><button class="on" data-aba-e="trans" role="tab"><i data-ic="legenda" data-tam="15"></i>Transcrição</button><button data-aba-e="poses" role="tab"><i data-ic="pose" data-tam="15"></i>Poses</button><button data-aba-e="rosto" role="tab"><i data-ic="rosto" data-tam="15"></i>Rosto</button></div><div class="ct" id="e-trans"></div><div class="ct" id="e-poses" hidden></div><div class="ct" id="e-rosto" hidden></div></div>
+      <div class="ar cx-e"><div class="ar-c" role="tablist"><button data-aba-e="midia" role="tab"><i data-ic="pastaF" data-tam="15"></i>Mídia</button><button class="on" data-aba-e="trans" role="tab"><i data-ic="legenda" data-tam="15"></i>Fala</button><button data-aba-e="poses" role="tab"><i data-ic="pose" data-tam="15"></i>Poses</button><button data-aba-e="rosto" role="tab"><i data-ic="rosto" data-tam="15"></i>Rosto</button></div><div class="ct" id="e-midia" hidden></div><div class="ct" id="e-trans"></div><div class="ct" id="e-poses" hidden></div><div class="ct" id="e-rosto" hidden></div></div>
       <div class="ar mon"><div class="ar-c"><span class="ar-tit"><i data-ic="editor" data-tam="15"></i>Programa</span><div class="esp"></div><span class="ch mini" id="mon-zoom"></span></div><div class="pal"><canvas id="palco" width="540" height="960"></canvas><div class="vazio" id="vazio"><b>Comece pela voz</b><span>Solte um áudio aqui ou escolha um arquivo. As poses e os cortes entram sozinhos.</span><button class="bt p" data-voz><i data-ic="voz"></i>Escolher áudio</button></div></div>
         <div class="transp"><b class="tc" id="tempo-m">00:00:00</b><div class="esp"></div><button class="bi" id="ir-ini" title="Início (Home)" aria-label="Ir ao início"><i data-ic="inicio"></i></button><button class="bi" id="q-ant" title="Quadro anterior (←)" aria-label="Quadro anterior"><i data-ic="quadroAnt"></i></button><button class="bp" id="tocar" aria-label="Tocar" title="Tocar (espaço)"></button><button class="bi" id="q-prox" title="Próximo quadro (→)" aria-label="Próximo quadro"><i data-ic="quadroProx"></i></button><button class="bi" id="ir-fim" title="Fim (End)" aria-label="Ir ao fim"><i data-ic="fim"></i></button><div class="esp"></div><span class="fraco" id="total">00:00:00</span><button class="bi" id="cheia" title="Tela cheia (F)" aria-label="Tela cheia"><i data-ic="tela"></i></button></div></div>
       <div class="ar cx-d"><div class="ar-c"><span class="ar-tit" id="props-tit"><i data-ic="ajustes" data-tam="15"></i>Propriedades</span></div><div class="props"><nav class="vt" role="tablist"><button class="on" data-aba-d="props" title="Propriedades" aria-label="Propriedades" role="tab"><i data-ic="ajustes"></i></button><button data-aba-d="audio" title="Áudio total" aria-label="Áudio total" role="tab"><i data-ic="som"></i></button></nav><div class="ct" id="lado"></div><div class="ct" id="e-audio" hidden></div></div></div>
     </div>
     <div class="ar tl"><div class="bar"><b class="tc grande" id="tempo">00:00:00</b><span class="fraco" id="tl-nome"></span><div class="esp"></div><button class="bi" id="desfaz" title="Desfazer (Ctrl Z)" aria-label="Desfazer"><i data-ic="desfazer"></i></button><button class="bi" id="refaz" title="Refazer (Ctrl Y)" aria-label="Refazer"><i data-ic="refazer"></i></button><span class="sep"></span><button class="bt" data-voz><i data-ic="voz"></i><span>Trocar voz</span></button><button class="bt p" id="montar"><i data-ic="varinha"></i>Montar pela voz</button></div>
       <div class="tl-corpo"><div class="faixas" id="faixas"></div></div>
-      <div class="tl-pe"><span class="fraco" id="tl-dica">Clique na régua para ir até o ponto · arraste os blocos · Del tira</span><div class="esp"></div><button class="bi p" id="tl-menos" title="Afastar" aria-label="Afastar a linha do tempo"><i data-ic="menos"></i></button><input type="range" id="tl-zoom" min="30" max="300" value="90" aria-label="Zoom da linha do tempo"><button class="bi p" id="tl-mais" title="Aproximar" aria-label="Aproximar a linha do tempo"><i data-ic="mais"></i></button></div></div>
+      <div class="tl-pe"><span class="fraco" id="tl-dica">Clique na régua para ir até o ponto · arraste os blocos · S divide · botão direito: mais</span><div class="esp"></div><button class="bi p" id="tl-menos" title="Afastar" aria-label="Afastar a linha do tempo"><i data-ic="menos"></i></button><input type="range" id="tl-zoom" min="30" max="300" value="90" aria-label="Zoom da linha do tempo"><button class="bi p" id="tl-mais" title="Aproximar" aria-label="Aproximar a linha do tempo"><i data-ic="mais"></i></button></div></div>
   </div></section>
   <section id="s-cenarios"></section>
   <section id="s-efeitos"><div class="vem"><b data-nome="efeitos"></b><span>Chega na etapa 5, com brilho, desfoque e os outros.</span></div></section>
 </main>
-<input type="file" id="arq-voz" accept="audio/*,video/mp4" hidden><input type="file" id="arq-som" accept="audio/*" multiple hidden>
+<input type="file" id="arq-voz" accept="audio/*,video/mp4" hidden><input type="file" id="arq-som" accept="audio/*" multiple hidden><input type="file" id="arq-midia" accept="image/*,video/*,audio/*" multiple hidden>
 <dialog id="janela"></dialog><div id="aviso" role="status"></div>
 <script type="module" src="tela/app.js"></script>
 <script>if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { const s = document.createElement('script'); s.src = '/estudio-conta.js'; s.defer = true; document.head.append(s); }</script>

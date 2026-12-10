@@ -21,6 +21,7 @@ export const COMANDOS = {
 
   audio: { ajuda: 'arquivo, nome?, duracao (do arquivo), inicio?, faixa? (voz, musica, efeitos), db?, entrada? (s), ate? (corta o trecho), quem?', faz(p, a) {
     const faixa = a.faixa || 'voz', tam = +a.duracao;
+    if (!p.midia.some(m => m.arquivo === a.arquivo)) p.midia.push({ id: id('m'), arquivo: a.arquivo, nome: a.nome || 'Áudio', tipo: 'audio', duracao: +tam });
     p.audios.push({ id: id('a'), arquivo: a.arquivo, nome: a.nome || { voz: 'Voz', musica: 'Música', efeitos: 'Efeito' }[faixa], faixa, inicio: Math.max(0, +(a.inicio || 0)), corte: 0, duracao: a.ate > 0 ? Math.min(tam, +a.ate) : tam, tam, db: +(a.db || 0), ...(a.entrada ? { entrada: +a.entrada } : {}), ...(faixa === 'voz' ? { quem: a.quem || primeiro(p) } : {}) });
   } },
   // aparar mexe só no trecho tocado, nunca no arquivo
@@ -39,6 +40,44 @@ export const COMANDOS = {
     if (a.db != null) m.db = Math.max(-60, Math.min(12, +a.db)); for (const k of ['mudo', 'solo']) if (a[k] != null) m[k] = !!a[k];
   } },
   tirarAudio: { ajuda: 'id', faz(p, a) { tira(p, 'audios', a.id); } },
+
+  // MÍDIA: a biblioteca do projeto (aba Mídia). O arquivo fica guardado pelo conteúdo; aqui só o nome e o tipo.
+  midia: { ajuda: 'arquivo, nome?, tipo (imagem, video, audio), duracao? (vídeo e áudio), w?, h?', faz(p, a) {
+    if (p.midia.some(m => m.arquivo === a.arquivo)) return; // o mesmo arquivo não entra duas vezes
+    p.midia.push({ id: id('m'), arquivo: String(a.arquivo), nome: String(a.nome || 'Sem nome').slice(0, 120), tipo: a.tipo, ...(a.duracao > 0 ? { duracao: +(+a.duracao).toFixed(4) } : {}), ...(a.w > 0 ? { w: +a.w, h: +a.h } : {}) });
+  } },
+  mudarMidia: { ajuda: 'id, nome', faz(p, { id: i, nome }) { acha(p, 'midia', i).nome = String(nome ?? '').trim().slice(0, 120) || 'Sem nome'; } },
+  tirarMidia: { ajuda: 'id (tira também os trechos da linha do tempo que usam)', faz(p, { id: i }) { const m = acha(p, 'midia', i); tira(p, 'midia', i); p.imagens = p.imagens.filter(x => x.midia !== i); if (m.tipo === 'audio') p.audios = p.audios.filter(a => a.arquivo !== m.arquivo || a.faixa === 'voz'); } },
+  // V4 IMAGENS: imagem ou vídeo da Mídia. escala 1 = cobre o quadro inteiro; frente = na frente do personagem
+  imagem: { ajuda: 'midia (id), inicio?, duracao?, x?, y? (centro), escala?, frente?', faz(p, a) {
+    const m = acha(p, 'midia', a.midia); if (m.tipo === 'audio') throw Error('áudio vai nas faixas de som');
+    const dur = +(a.duracao || (m.tipo === 'video' ? m.duracao : 4) || 4);
+    p.imagens.push({ id: id('i'), midia: m.id, inicio: +Math.max(0, +(a.inicio || 0)).toFixed(4), duracao: +dur.toFixed(4), corte: 0, x: +(a.x ?? p.largura / 2), y: +(a.y ?? p.altura / 2), escala: +(a.escala ?? (a.frente ? .5 : 1)), frente: !!a.frente });
+    p.imagens.sort((x, y) => x.inicio - y.inicio);
+  } },
+  mudarImagem: { ajuda: 'id, inicio?, duracao?, corte? (vídeo: s pulados do começo), x?, y?, escala?, frente?', faz(p, { id: i, ...a }) {
+    const x = acha(p, 'imagens', i), m = acha(p, 'midia', x.midia);
+    for (const k of ['inicio', 'x', 'y']) if (a[k] != null) x[k] = +(+a[k]).toFixed(4);
+    if (a.corte != null) x.corte = Math.max(0, +a.corte); if (a.duracao != null) x.duracao = +a.duracao;
+    if (m.tipo === 'video' && m.duracao) { x.corte = Math.min(x.corte, m.duracao - .05); x.duracao = Math.min(x.duracao, m.duracao - x.corte); }
+    x.inicio = Math.max(0, x.inicio); x.duracao = +Math.max(.05, x.duracao).toFixed(4); x.corte = +x.corte.toFixed(4);
+    if (a.escala != null) x.escala = Math.max(.05, Math.min(5, +a.escala)); if (a.frente != null) x.frente = !!a.frente;
+    p.imagens.sort((u, v) => u.inicio - v.inicio);
+  } },
+  tirarImagem: { ajuda: 'id', faz(p, a) { tira(p, 'imagens', a.id); } },
+  // DIVIDIR na agulha (botão direito na linha do tempo): o trecho vira dois. Em pose, expressão e câmera, repete o bloco na agulha.
+  dividir: { ajuda: 'lista (imagens, audios, legendas, poses, expressoes, camera), id, t', faz(p, { lista, id: i, t }) {
+    const x = acha(p, lista, i), n = { ...x, id: id(x.id[0]) };
+    if (lista === 'imagens' || lista === 'audios') { const d = t - x.inicio; if (d < .05 || d > x.duracao - .05) throw Error('a agulha precisa estar dentro do trecho'); n.inicio = +t.toFixed(4); n.corte = +(x.corte + d).toFixed(4); n.duracao = +(x.duracao - d).toFixed(4); x.duracao = +d.toFixed(4); if (n.entrada) delete n.entrada; }
+    else if (lista === 'legendas') { if (t <= x.t + .05 || t >= x.fim - .05) throw Error('a agulha precisa estar dentro da legenda'); n.t = +t.toFixed(4); x.fim = n.t; }
+    else { if (Math.abs(t - x.t) < .02) throw Error('a agulha está no começo do bloco'); n.t = +t.toFixed(4); }
+    p[lista].push(n); p[lista].sort((u, v) => (u.t ?? u.inicio) - (v.t ?? v.inicio));
+  } },
+  duplicar: { ajuda: 'lista (imagens, audios, legendas), id (a cópia entra logo depois)', faz(p, { lista, id: i }) {
+    const x = acha(p, lista, i), n = { ...x, id: id(x.id[0]) };
+    if (lista === 'legendas') { const d = x.fim - x.t; n.t = x.fim; n.fim = +(x.fim + d).toFixed(4); } else n.inicio = +(x.inicio + x.duracao).toFixed(4);
+    if (n.faixa === 'voz') throw Error('a voz não se duplica'); p[lista].push(n); p[lista].sort((u, v) => (u.t ?? u.inicio) - (v.t ?? v.inicio));
+  } },
 
   pose: { ajuda: 't, pose, quem?, olhos?', faz(p, { t, pose, olhos, quem = primeiro(p) }, ctx) {
     confereRosto(p, quem, { pose, olhos }, ctx);
