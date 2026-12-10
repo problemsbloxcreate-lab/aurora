@@ -5,7 +5,7 @@
 
 const fmt = s => { s = Math.max(0, Math.floor(s + 1e-6)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-export function ligarPlayer({ pal, canvas, el, ganho, tocar, tocando, tempo, vai, dur, fps, repinta }) {
+export function ligarPlayer({ pal, canvas, el, ganho, tocar, tocando, tempo, vai, dur, fps, repinta, tam = () => [1080, 1920] }) {
   const feito = el('i', { className: 'pl-feito' }), bola = el('b', { className: 'pl-bola' }), barra = el('div', { className: 'pl-barra', role: 'slider', ariaLabel: 'Tempo do vídeo' }, feito, bola);
   const bTocar = el('button', { className: 'pl-b', ariaLabel: 'Tocar (K)', title: 'Tocar (K)', onclick: () => tocar() });
   const bSom = el('button', { className: 'pl-b', title: 'Sem som (M)', onclick: () => mudo(!sem) });
@@ -43,7 +43,7 @@ export function ligarPlayer({ pal, canvas, el, ganho, tocar, tocando, tempo, vai
     bTocar.textContent = tocando() ? '❚❚' : '▶'; bTocar.ariaLabel = bTocar.title = tocando() ? 'Parar (K)' : 'Tocar (K)';
     if (!tocando()) caixa.classList.add('on');
   }
-  const muda = () => { const c = cheia(); canvas.width = c ? 1080 : 540; canvas.height = c ? 1920 : 960; if (c) mostra(); repinta(); pinta(); };
+  const muda = () => { const c = cheia(), [W, H] = tam(), k = c ? 1 : 960 / Math.max(W, H); canvas.width = Math.round(W * k); canvas.height = Math.round(H * k); if (c) mostra(); repinta(); pinta(); };
   async function alterna() {
     if (pal.classList.contains('cheia-janela')) { pal.classList.remove('cheia-janela'); return muda(); }
     if (document.fullscreenElement) return document.exitFullscreen();

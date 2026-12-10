@@ -19,6 +19,9 @@ export const Guarda = {
   apagarPersonagem: id => faz('personagens', 'readwrite', s => s.delete(id)),
   porArquivo: (nome, blob) => faz('arquivos', 'readwrite', s => s.put(blob, nome)),
   arquivo: nome => faz('arquivos', 'readonly', s => s.get(nome)),
+  // poses montadas no camarim de testes e salvas pela pessoa: { idDaPose: pose }
+  minhasPoses: async id => (await faz('arquivos', 'readonly', s => s.get('poses:' + id))) || {},
+  salvarMinhas: (id, o) => faz('arquivos', 'readwrite', s => s.put(o, 'poses:' + id)),
 };
 
 /** Nome pelo conteúdo: arquivo igual nunca é guardado duas vezes. */

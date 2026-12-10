@@ -5,7 +5,7 @@ import { novoProjeto, conferir } from '../nucleo/projeto.js';
 import { aplicar, Sessao } from '../nucleo/comandos.js';
 import * as Voz from '../nucleo/voz.js';
 import { estado, piscada } from '../nucleo/estado.js';
-const D = new URL('../personagens/problems/', import.meta.url), P = JSON.parse(fs.readFileSync(new URL('personagem.json', D))), personagens = { problems: P };
+const D = new URL('./boneco-teste/', import.meta.url), P = JSON.parse(fs.readFileSync(new URL('personagem.json', D))), personagens = { problems: P };
 // fala de mentira: 2 frases (0,5 a 2,5 s e 3,1 a 5,4 s), sílabas a 5 por segundo
 const taxa = 16000, som = new Float32Array(taxa * 6);
 for (let i = 0; i < som.length; i++) { const t = i / taxa, voz = t > .5 && t < 2.5 || t > 3.1 && t < 5.4; som[i] = voz ? .4 * Math.sin(t * 2 * Math.PI * 600) * Math.max(.15, Math.abs(Math.sin((t - .5) * Math.PI * 5))) : .0005 * Math.sin(i); }
@@ -60,6 +60,18 @@ test('o nome do programa só existe em nomes.js', () => {
 test('dentes nunca ficam mais de 3 quadros seguidos e pose alegre não entra sozinha', () => {
   const n = 40, r = Voz.bocas({ n, voz: Array(n).fill(true), rms: Array(n).fill(.6), teto: 1, agudo: Array(n).fill(4000) });
   r.forEach((x, i) => { if (x.forma === 'dentes') assert.ok((r[i + 1].t - x.t) * 30 <= 3.01); });
-  const P = JSON.parse(fs.readFileSync(new URL('../personagens/problems/personagem.json', import.meta.url)));
+  const P = JSON.parse(fs.readFileSync(new URL('./boneco-teste/personagem.json', import.meta.url)));
   for (const p of Object.values(P.poses)) if (p.boca || p.olhos) assert.equal(p.uso, 'manual');
+});
+
+test('Problems oficial: peças existem, braços separados por lado e rosto em olhos + boca', () => {
+  const D = new URL('../personagens/problems/', import.meta.url), P = JSON.parse(fs.readFileSync(new URL('personagem.json', D)));
+  const l = []; (function ver(o) { if (o && typeof o === 'object') { if (o.arq) l.push(o.arq); Object.values(o).forEach(ver); } })(P);
+  for (const a of l) assert.ok(fs.existsSync(new URL(a, D)), a);
+  for (const [n, x] of Object.entries(P.poses)) { assert.ok(P.bracoD[x.bracoD], n); assert.ok(P.bracoE[x.bracoE], n); }
+  for (const [n, x] of Object.entries(P.expressoes)) { assert.ok(P.olhos[x.olhos], n); assert.ok(P.boca[x.boca], n); }
+  assert.ok(Object.keys(P.bracoE).length >= 6 && Object.keys(P.bracoD).length >= 6);
+  // cada gesto num braço só, com o outro solto
+  for (const [k, x] of Object.entries(P.poses)) if (x.lado === 'E') assert.equal(x.bracoD, 'solto', k); else if (x.lado === 'D') assert.equal(x.bracoE, 'solto', k);
+  const p = aplicar(novoProjeto(), 'pose', { t: 0, pose: 'queixo-e' }, { personagens: { problems: P } }); assert.equal(estado(p, { problems: P }, 0).elenco[0].olhos, 'neutro');
 });

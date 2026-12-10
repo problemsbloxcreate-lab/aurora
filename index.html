@@ -18,23 +18,44 @@ try { document.documentElement.dataset.tema = localStorage.getItem('ep-tema') ==
   <button class="logo" data-ir="inicio"><span class="ic" data-estudio-icone="au"><span data-nome="sigla"></span></span><span><b><span data-nome="programa" data-maiusculas></span> <i class="selo" data-nome="selo"></i></b><small data-nome="estudio"></small></span></button>
   <span class="proj" id="proj" hidden><input id="proj-nome" aria-label="Nome do projeto" maxlength="120"><span id="salvo"></span></span>
   <div class="esp"></div><nav class="seg" id="abas"></nav><div class="esp"></div>
-  <button class="bt" id="tema">Tema claro</button><button class="bt p" id="exportar" hidden>Exportar</button><span data-estudio-conta></span>
+  <button class="bi" id="tema" title="Tema" aria-label="Trocar tema"></button><button class="bt p" id="exportar" hidden><i data-ic="exportar"></i>Exportar</button><span data-estudio-conta></span>
 </header>
 <main>
-  <section id="s-inicio"><div class="lin"><h1 data-nome="inicio"></h1><div class="esp"></div><input class="campo bus" id="busca" placeholder="Buscar projeto" aria-label="Buscar projeto"><button class="bt p" id="novo">Novo projeto</button></div><div class="gr" id="lista"></div></section>
+  <!-- LOBBY: começar, projetos recentes, personagens e atalhos -->
+  <section id="s-inicio"><div class="lobby">
+    <div class="lb-meio">
+      <h1>Começar</h1>
+      <div class="comecar">
+        <button class="cm" id="novo"><span class="cm-f short"><i data-ic="short" data-tam="30"></i></span><b>Short</b><small>Vertical 9:16 · 1080 × 1920</small></button>
+        <button class="cm" id="novo-video"><span class="cm-f video"><i data-ic="video" data-tam="30"></i></span><b>Vídeo</b><small>Deitado 16:9 · 1920 × 1080</small></button>
+        <button class="cm" id="novo-voz"><span class="cm-f voz"><i data-ic="voz" data-tam="30"></i></span><b>Começar pela voz</b><small>Escolha o áudio: poses e cortes entram sozinhos</small></button>
+      </div>
+      <div class="lin"><h2>Projetos recentes</h2><div class="esp"></div><label class="bus-c"><i data-ic="busca" data-tam="16"></i><input class="campo bus" id="busca" placeholder="Buscar projeto" aria-label="Buscar projeto"></label><select class="campo ord" id="ordem" aria-label="Ordenar"><option value="mudado">Mais recentes</option><option value="nome">Nome</option><option value="criado">Criados primeiro</option></select></div>
+      <div class="gr" id="lista"></div>
+    </div>
+    <aside class="lb-lado">
+      <div class="lb-cx"><div class="lin"><h3><i data-ic="camarim" data-tam="16"></i>Personagens</h3><div class="esp"></div><button class="lk" data-ir="poses">Abrir Camarim</button></div><div id="lb-pers"></div></div>
+      <div class="lb-cx"><h3><i data-ic="teclado" data-tam="16"></i>Atalhos do editor</h3><dl class="atalhos">
+        <dt><kbd>Espaço</kbd></dt><dd>Tocar e parar</dd><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Trocar de pose na agulha</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Um quadro (Shift: dez)</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Desfazer (Ctrl Y refaz)</dd><dt><kbd>Del</kbd></dt><dd>Tirar o bloco escolhido</dd><dt><kbd>F</kbd></dt><dd>Tela cheia</dd><dt><kbd>Esc</kbd></dt><dd>Tirar a seleção</dd></dl></div>
+    </aside>
+  </div></section>
+  <!-- CAMARIM: poses prontas e camarim de testes -->
   <section id="s-poses">
-    <aside class="pn" style="width:200px"><h3>Personagens</h3><div id="pers"></div></aside>
-    <div class="cp" id="solta-pers"><div class="bar" id="barra-poses"></div><div class="ps" id="grade"></div></div>
-    <aside class="pn d" style="width:300px"><canvas id="pv" width="540" height="640"></canvas><div id="pv-op"></div></aside>
+    <aside class="pn cam-l"><div class="cam-t"><h3>Personagens</h3><div class="esp"></div><span id="add-pers"></span></div><div id="pers"></div></aside>
+    <div class="cp" id="solta-pers"><div class="bar" id="barra-poses"></div><div class="cam-corpo" id="cam-corpo"></div></div>
   </section>
+  <!-- EDITOR: áreas no jeito do Blender, linha do tempo no jeito do Premiere -->
   <section id="s-editor"><div class="cp">
     <div class="meio">
-      <aside class="pn cx-e"><div class="abas" role="tablist"><button class="on" data-aba-e="trans" role="tab">Transcrição</button><button data-aba-e="poses" role="tab">Poses</button></div><div class="ct" id="e-trans"></div><div class="ct" id="e-poses" hidden><div class="ps duas" id="rapidas"></div></div></aside>
-      <div class="pn mon"><div class="abas"><span class="on">Programa</span></div><div class="pal"><canvas id="palco" width="540" height="960"></canvas><div class="vazio" id="vazio"><b>Comece pela voz</b><span>Solte um áudio aqui ou escolha um arquivo. As poses e os cortes entram sozinhos.</span><button class="bt p" data-voz>Escolher áudio</button></div></div>
-        <div class="transp"><b class="tc" id="tempo-m">00:00:00</b><button class="bp" id="tocar" aria-label="Tocar" title="Tocar (espaço)">▶</button><span class="fraco" id="total">00:00:00</span><button class="cheia" id="cheia" title="Tela cheia (só a prévia)">⛶ Tela cheia</button></div></div>
-      <aside class="pn d cx-d"><div class="abas" role="tablist"><button class="on" data-aba-d="props" role="tab">Propriedades</button><button data-aba-d="audio" role="tab">Áudio total</button></div><div class="ct" id="lado"></div><div class="ct" id="e-audio" hidden></div></aside>
+      <div class="ar cx-e"><div class="ar-c" role="tablist"><button class="on" data-aba-e="trans" role="tab"><i data-ic="legenda" data-tam="15"></i>Transcrição</button><button data-aba-e="poses" role="tab"><i data-ic="pose" data-tam="15"></i>Poses</button><button data-aba-e="rosto" role="tab"><i data-ic="rosto" data-tam="15"></i>Rosto</button></div><div class="ct" id="e-trans"></div><div class="ct" id="e-poses" hidden></div><div class="ct" id="e-rosto" hidden></div></div>
+      <div class="ar mon"><div class="ar-c"><span class="ar-tit"><i data-ic="editor" data-tam="15"></i>Programa</span><div class="esp"></div><span class="ch mini" id="mon-zoom"></span></div><div class="pal"><canvas id="palco" width="540" height="960"></canvas><div class="vazio" id="vazio"><b>Comece pela voz</b><span>Solte um áudio aqui ou escolha um arquivo. As poses e os cortes entram sozinhos.</span><button class="bt p" data-voz><i data-ic="voz"></i>Escolher áudio</button></div></div>
+        <div class="transp"><b class="tc" id="tempo-m">00:00:00</b><div class="esp"></div><button class="bi" id="ir-ini" title="Início (Home)" aria-label="Ir ao início"><i data-ic="inicio"></i></button><button class="bi" id="q-ant" title="Quadro anterior (←)" aria-label="Quadro anterior"><i data-ic="quadroAnt"></i></button><button class="bp" id="tocar" aria-label="Tocar" title="Tocar (espaço)"></button><button class="bi" id="q-prox" title="Próximo quadro (→)" aria-label="Próximo quadro"><i data-ic="quadroProx"></i></button><button class="bi" id="ir-fim" title="Fim (End)" aria-label="Ir ao fim"><i data-ic="fim"></i></button><div class="esp"></div><span class="fraco" id="total">00:00:00</span><button class="bi" id="cheia" title="Tela cheia (F)" aria-label="Tela cheia"><i data-ic="tela"></i></button></div></div>
+      <div class="ar cx-d"><div class="ar-c"><span class="ar-tit" id="props-tit"><i data-ic="ajustes" data-tam="15"></i>Propriedades</span></div><div class="props"><nav class="vt" role="tablist"><button class="on" data-aba-d="props" title="Propriedades" aria-label="Propriedades" role="tab"><i data-ic="ajustes"></i></button><button data-aba-d="audio" title="Áudio total" aria-label="Áudio total" role="tab"><i data-ic="som"></i></button></nav><div class="ct" id="lado"></div><div class="ct" id="e-audio" hidden></div></div></div>
     </div>
-    <div class="pn tl"><div class="bar"><b class="tc grande" id="tempo">00:00:00</b><span class="fraco" id="tl-nome"></span><div class="esp"></div><button class="bt" id="desfaz">Desfazer</button><button class="bt" id="refaz">Refazer</button><button class="bt" data-voz>Trocar voz</button><button class="bt p" id="montar">Montar pela voz</button></div><div class="faixas" id="faixas"></div></div>
+    <div class="ar tl"><div class="bar"><b class="tc grande" id="tempo">00:00:00</b><span class="fraco" id="tl-nome"></span><div class="esp"></div><button class="bi" id="desfaz" title="Desfazer (Ctrl Z)" aria-label="Desfazer"><i data-ic="desfazer"></i></button><button class="bi" id="refaz" title="Refazer (Ctrl Y)" aria-label="Refazer"><i data-ic="refazer"></i></button><span class="sep"></span><button class="bt" data-voz><i data-ic="voz"></i><span>Trocar voz</span></button><button class="bt p" id="montar"><i data-ic="varinha"></i>Montar pela voz</button></div>
+      <div class="tl-corpo"><div class="faixas" id="faixas"></div></div>
+      <div class="tl-pe"><span class="fraco" id="tl-dica">Clique na régua para ir até o ponto · arraste os blocos · Del tira</span><div class="esp"></div><button class="bi p" id="tl-menos" title="Afastar" aria-label="Afastar a linha do tempo"><i data-ic="menos"></i></button><input type="range" id="tl-zoom" min="30" max="300" value="90" aria-label="Zoom da linha do tempo"><button class="bi p" id="tl-mais" title="Aproximar" aria-label="Aproximar a linha do tempo"><i data-ic="mais"></i></button></div></div>
   </div></section>
   <section id="s-cenarios"></section>
   <section id="s-efeitos"><div class="vem"><b data-nome="efeitos"></b><span>Chega na etapa 5, com brilho, desfoque e os outros.</span></div></section>

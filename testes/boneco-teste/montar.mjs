@@ -1,6 +1,6 @@
 // Monta personagem.json a partir de extraido.json (peças tiradas do rig aprovado, sem mudar o desenho).
 import fs from 'node:fs';
-const D = new URL('../personagens/problems/', import.meta.url), J = JSON.parse(fs.readFileSync(new URL('extraido.json', D)));
+const D = new URL('./', import.meta.url), J = JSON.parse(fs.readFileSync(new URL('extraido.json', D)));
 const OLHOS = { aberto: 'Aberto', meio: 'Meio fechado', fechado: 'Fechado', feliz: 'Feliz', susto: 'Surpreso', bravo: 'Bravo', triste: 'Triste', deboche: 'Deboche', cansado: 'Cansado', marejado: 'Marejado', esquerda: 'Olhando p/ esquerda', direita: 'Olhando p/ direita', cima: 'Olhando p/ cima' };
 const BOCA = { fechada: 'Neutra', mbp: 'M/B/P', pouco: 'A média', aberta: 'A', grande: 'A grande', redonda: 'O', dentes: 'I/S dentes', sorriso: 'Sorriso', canto: 'Sorriso de canto', sorrisao: 'Sorrisão', triste: 'Triste', brava: 'Brava', surpresa: 'Surpresa' };
 const BRACO = { solto: ['Parado', 13], cintura: ['Mão na cintura', 14], explica: ['Explicando', 15], um: ['Contar um', 16], aponta: ['Apontar', 17], acena: ['Acenar', 19], alto: ['Comemorar', 29] }; // número = o do documento oficial das poses

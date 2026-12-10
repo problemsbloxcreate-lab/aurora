@@ -4,7 +4,7 @@ JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir(
 | Campo | O que é |
 |---|---|
 | formato, versao, id, nome | `projeto-pngtuber`, 4, id, nome |
-| largura, altura, fps | 1080, 1920, 30 |
+| largura, altura, fps | 1080 × 1920 (Short) ou 1920 × 1080 (Vídeo), 30 |
 | criadoPor/criadoEm, mudadoPor/mudadoEm | pessoa e hora (ms) |
 | versaoBase | versão da nuvem de onde este veio (etapa 3) |
 | opcoes | quique, piscar (falso por padrão: PNGTuber normalmente não pisca), respirar, bocaFala (falso por padrão: a boca só troca com a expressão), legendas (verdadeiro: mostra a faixa de legendas no vídeo), abaixaMusica (falso: a música desce 10 dB quando alguém fala) |
@@ -27,11 +27,12 @@ O vídeo sai com a mistura levada a -14 LUFS e pico até -1 dB (`tela/mistura.js
 
 # Formato do personagem
 Unidade própria: pés em y = 0, para cima é negativo. Cada peça: `arq, x, y, w, h`.
-- `ordem`: camadas de trás para a frente. `bracoD.frente` = a parte da frente do braço direito da pose.
+- `ordem`: camadas de trás para a frente. `bracoD.frente` = a parte da frente do braço da direita da pose. Partes do braço: `fundo` (atrás do tronco), `tras`, `frente`.
+- Braços pelo LADO DA TELA (dona, 10/12/2026): `bracoE` = o que aparece à esquerda da tela, `bracoD` = à direita. Poses de um braço só têm `lado` `E` ou `D`; dos dois, `2`.
 - `giraComCabeca` + `pescoco`: o que gira com a cabeça e em volta de onde.
 - `bracoD`/`bracoE`: cada um com `doc` (número do documento oficial das poses), `tras`, `frente`.
 - `olhos`, `sobrancelhas`, `boca` (fala: fechada, pouco, aberta, grande, redonda, dentes).
-- `poses`: `nome, bracoD, bracoE, giro?, olhos?, boca?, uso, lado, larga?`. `uso`: calma (fim), fala (escolhida pela voz), forte (pico), manual. `larga`: braço aberto, não entra sozinha no close.
+- `poses`: `nome, bracoD, bracoE, giro?, olhos?, boca?, uso, lado, larga?`. Poses salvas no camarim de testes ficam só no navegador (`Guarda.minhasPoses`, chave `poses:<id>`), com `minha: true` e uso `manual`. `uso`: calma (fim), fala (escolhida pela voz), forte (pico), manual. `larga`: braço aberto, não entra sozinha no close.
 
 - `expressoes`: `nome` e quais `olhos`, `boca`, `sobrancelhas`, `rosto` usar. `base`: o rosto de descanso. `pisca`: olhos da piscada.
 - `pupilas` (opcional): lista de peças; andam dentro do branco do olho atual conforme `olhar {x, y}` (de -1 a 1) e nunca saem dele.
@@ -48,3 +49,6 @@ O original fica guardado e as peças são refeitas dele. `organizar()` decide o 
 - PNG solto ou pasta: mesmas regras pelo nome; sem nome conhecido é pose inteira. Folha com fundo transparente é separada.
 - A chave da pose vem do nome da camada: mudar o nome mostrado não mexe nos projetos.
 - PSD de 8 bits RGB ou cinza. Efeitos de camada e texto vivo: só o que o PSD já guarda pintado.
+
+# Problems oficial
+`personagens/problems` sai do PSD da equipe com `node ferramentas/problems-do-psd.mjs <arquivo.psd>`: só entra camada à mostra e com opacidade de 50% ou mais (os esboços ficam de fora). Cada expressão de `exp pronto` vira olhos (com sobrancelha e nariz) e boca separados, cortados na linha entre o nariz e a boca. O boneco de teste antigo mora em `testes/boneco-teste` (só para os testes).
