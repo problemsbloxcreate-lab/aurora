@@ -14,7 +14,7 @@ export function frase(r) {
 /** Quantos quadros saem com estas escolhas; null = escolha impossível. */
 export const quantos = (a, b, passo = 1) => Number.isInteger(a) && Number.isInteger(b) && a <= b ? Math.floor((b - a) / passo) + 1 : null;
 export function ligarCenarios({ $, el, aviso, tenta, janela, fecha }) {
-  let d = null, sel = null, quer = null, fonte = null, ligada = null, imgDe = '', ultimo = ''; const escolhas = {}, imagens = new Map();
+  let religa = 0, d = null, sel = null, quer = null, fonte = null, ligada = null, imgDe = '', ultimo = ''; const escolhas = {}, imagens = new Map();
   async function pede(acao, corpo = {}) {
     let r; try { r = await fetch(`${PONTE}/fazer/${acao}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) }); } catch { throw Error('A ponte do Blender está desligada.'); }
     const x = await r.json(); if (!r.ok) throw Object.assign(Error(x.erro || 'Algo deu errado.'), x); return x;
@@ -113,7 +113,8 @@ export function ligarCenarios({ $, el, aviso, tenta, janela, fecha }) {
   function abre(denovo) {
     if (denovo) { fonte?.close(); fonte = null; ligada = null; } if (fonte) return pinta(); pinta(); fonte = new EventSource(PONTE + '/eventos'); setTimeout(() => { if (ligada == null) { ligada = false; pinta(); } }, 5000);
     fonte.onmessage = e => { if (ligada && e.data === ultimo) return; ultimo = e.data; d = JSON.parse(e.data); ligada = true; pinta(); };
-    fonte.onerror = () => { if (ligada !== false) { ligada = false; pinta(); } }; // o navegador religa sozinho quando a ponte volta
+    // Quando a ponte cai ou ainda não ligou, o Chrome FECHA o EventSource de vez (não religa sozinho): tenta de novo a cada 2 s
+    fonte.onerror = () => { if (ligada !== false) { ligada = false; pinta(); } if (fonte?.readyState === 2) { fonte = null; clearTimeout(religa); religa = setTimeout(() => { if (!fonte) abre(); }, 2000); } };
   }
   return { abre };
 }
