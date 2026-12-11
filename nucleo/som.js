@@ -42,13 +42,13 @@ export function nivel(am, taxa, porta = -45) {
 }
 
 /**
- * Volume automático (dona, 07/12/2026): música 14 dB abaixo da voz (pela média); efeito com pico 8 dB acima da média da voz.
+ * Volume automático (dona, 07/12/2026): música 18 dB abaixo da voz (pela média; dona, 11/12/2026: era 14, o Livro pede de 16 a 23); efeito com pico 8 dB acima da média da voz.
  * Sem voz, a voz de referência vale -20 dB. Nunca deixa o trecho passar do pico de -1 dB. Devolve o ajuste em dB.
  */
 export function volumeAuto(faixa, som, vozNivel) {
   const voz = Number.isFinite(vozNivel) ? vozNivel : -20, pk = pico([som.amostras]);
   if (!Number.isFinite(pk)) return 0;
-  const alvo = faixa === 'musica' ? voz - 14 - nivel(som.amostras, som.taxa, -60) : faixa === 'efeitos' ? voz + 8 - pk : 0;
+  const alvo = faixa === 'musica' ? voz - 18 - nivel(som.amostras, som.taxa, -60) : faixa === 'efeitos' ? voz + 8 - pk : 0;
   return +Math.max(-40, Math.min(TETO - pk, 12, Number.isFinite(alvo) ? alvo : 0)).toFixed(1);
 }
 

@@ -27,7 +27,7 @@ Versão 1 abre sozinha (`converter`): ganha `expressoes` vazia e boca parada. Ve
 
 Comandos da mídia: `midia`, `mudarMidia`, `tirarMidia`, `imagem`, `mudarImagem`, `tirarImagem`. Em qualquer lista com tempo: `dividir` {lista, id, t} (corta o bloco na agulha) e `duplicar` {lista, id}. As pastas do lobby não são do projeto: ficam no navegador (`aurora-pastas` no localStorage).
 
-O vídeo sai com a mistura levada a -14 LUFS e pico até -1 dB (`tela/mistura.js`). A música não alonga o vídeo: ele acaba no fim da fala. Volume automático: música 14 dB abaixo da voz; efeito com pico 8 dB acima dela (`nucleo/som.js`).
+O vídeo sai com a mistura levada a -14 LUFS e pico até -1 dB (`tela/mistura.js`). A música não alonga o vídeo: ele acaba no fim da fala. Volume automático: música 18 dB abaixo da voz; efeito com pico 8 dB acima dela (`nucleo/som.js`).
 
 # Formato do personagem
 Unidade própria: pés em y = 0, para cima é negativo. Cada peça: `arq, x, y, w, h`.

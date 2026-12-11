@@ -349,7 +349,7 @@ async function porSom(f, faixa, inicio) {
   parar(); const tam = +sons[nome].buffer.duration.toFixed(4), fimV = vozA() ? duracao(S.p) : 0; inicio = +Math.max(0, inicio).toFixed(4);
   S.faz('audio', { arquivo: nome, nome: f.name.replace(/\.[^.]+$/, ''), duracao: tam, faixa, inicio, db: autoDb(faixa, nome), ...(faixa === 'musica' ? { entrada: .5, ...(fimV > inicio + .5 ? { ate: fimV - inicio } : {}) } : {}) });
   sel = { lista: 'audios', id: S.p.audios.at(-1).id }; pintaEditor();
-  aviso(faixa === 'musica' ? 'Música posta, 14 dB abaixo da voz. Puxe as pontas para aparar.' : 'Efeito posto na agulha, no volume certo.');
+  aviso(faixa === 'musica' ? 'Música posta, 18 dB abaixo da voz. Puxe as pontas para aparar.' : 'Efeito posto na agulha, no volume certo.');
 }
 let somPara = 'musica'; const escolheSom = fx => { somPara = fx; $('#arq-som').click(); };
 function ondaDe(a, w, cor) {
@@ -538,7 +538,7 @@ function pintaLado(P) {
   else if (x && sel.lista === 'camera') { tit('camera', 'Câmera'); f.push(painel('i-cam', 'camera', 'Corte de câmera', li('Começa em', el('b', { textContent: mmss(x.t) })), chips(ZOOMS, x.zoom, v => S.faz('mudarCorte', { id: x.id, zoom: v })), x.t > 0 ? tirar('tirarCorte', 'Tirar este corte') : null)); }
   else if (x && sel.lista === 'audios') { tit(FX[x.faixa][3], FX[x.faixa][1]); const val = el('b', { textContent: fmtDb(x.db || 0) }); f.push(painel('i-som', FX[x.faixa][3], x.nome, li('Faixa', el('b', { textContent: FX[x.faixa].slice(0, 2).join(' ') })), li('Começa em', el('b', { textContent: mmss(x.inicio) })), li('Dura', el('b', { textContent: mmss(x.duracao) }))),
     painel('i-vol', 'som', 'Volume do trecho', el('div', { className: 'mx-r' }, el('input', { type: 'range', min: -40, max: 12, step: .5, value: x.db || 0, ariaLabel: 'Volume do trecho', oninput: e => val.textContent = fmtDb(+e.target.value), onchange: tenta(async e => S.faz('mudarAudio', { id: x.id, db: +e.target.value })) }), val),
-    x.faixa !== 'voz' ? el('button', { className: 'bt largo', textContent: 'Volume automático', title: x.faixa === 'musica' ? '14 dB abaixo da voz' : 'Pico 8 dB acima da voz', onclick: tenta(async () => S.faz('mudarAudio', { id: x.id, db: autoDb(x.faixa, x.arquivo) })) }) : null,
+    x.faixa !== 'voz' ? el('button', { className: 'bt largo', textContent: 'Volume automático', title: x.faixa === 'musica' ? '18 dB abaixo da voz' : 'Pico 8 dB acima da voz', onclick: tenta(async () => S.faz('mudarAudio', { id: x.id, db: autoDb(x.faixa, x.arquivo) })) }) : null,
     x.faixa === 'musica' ? li('Entrada suave', el('select', { className: 'campo', ariaLabel: 'Entrada suave', onchange: tenta(async e => S.faz('mudarAudio', { id: x.id, entrada: +e.target.value })) }, ...[[0, 'Sem'], [.5, '0,5 s'], [1, '1 s'], [2, '2 s']].map(([v, n]) => el('option', { value: v, textContent: n, selected: (x.entrada || 0) === v })))) : null,
     el('p', { className: 'fraco', textContent: 'Arraste para mover; puxe as pontas para aparar. O arquivo fica inteiro.' }), x.faixa !== 'voz' ? tirar('tirarAudio', x.faixa === 'musica' ? 'Tirar esta música' : 'Tirar este efeito') : null)); }
   else if (x && sel.lista === 'imagens') { const m = midiaDe(x.midia), vd = m.tipo === 'video'; tit(vd ? 'video' : 'imagem', vd ? 'Vídeo' : 'Imagem');

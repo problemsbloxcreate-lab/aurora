@@ -13,9 +13,9 @@ test('LUFS: seno de 1 kHz a -20 dB nos dois canais dá cerca de -20 LUFS; silên
 test('limitador segura o pico em -1 dB sem mexer no que já está baixo', () => {
   const a = seno(1.6, 1), b = seno(.2, 1); limitar([a], T); assert.ok(pico([a]) <= -1 + 1e-3); limitar([b], T); assert.ok(Math.abs(pico([b]) - pico([seno(.2, 1)])) < 1e-6);
 });
-test('volume automático: música 14 dB abaixo da voz, efeito com pico 8 dB acima dela', () => {
+test('volume automático: música 18 dB abaixo da voz, efeito com pico 8 dB acima dela', () => {
   const voz = nivel(seno(.1, 2), T), mus = { amostras: seno(.5, 2), taxa: T }, ef = { amostras: seno(.05, .5), taxa: T };
-  const dm = volumeAuto('musica', mus, voz); assert.ok(Math.abs(nivel(mus.amostras, T) + dm - (voz - 14)) < .1);
+  const dm = volumeAuto('musica', mus, voz); assert.ok(Math.abs(nivel(mus.amostras, T) + dm - (voz - 18)) < .1);
   const de = volumeAuto('efeitos', ef, voz); assert.ok(Math.abs(pico([ef.amostras]) + de - (voz + 8)) < .1);
   assert.ok(pico([ef.amostras]) + volumeAuto('efeitos', ef, -2) <= -1 + 1e-6); // nunca passa do teto
 });
