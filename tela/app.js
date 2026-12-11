@@ -33,7 +33,7 @@ let S = null, aba = 'inicio', t = 0, sel = null, escala = 90, salvar = 0, ultima
 addEventListener('guarda-presa', () => aviso('Feche a outra aba deste programa para continuar.', true));
 let fim; function aviso(m, erro) { const a = $('#aviso'); a.textContent = m; a.className = 'on' + (erro ? ' erro' : ''); clearTimeout(fim); fim = setTimeout(() => a.className = '', erro ? 6000 : 2600); }
 const tenta = f => async (...a) => { try { return await f(...a); } catch (e) { if (e?.name !== 'AbortError') { console.warn(e); aviso(e.message || String(e), true); } } };
-function janela(titulo, corpo, botoes) { const d = $('#janela'); d.classList.remove('larga'); d.replaceChildren(el('h2', { textContent: titulo }), ...corpo, el('div', { className: 'pe' }, ...botoes)); d.showModal(); return d; }
+function janela(titulo, corpo, botoes, modal = true) { const d = $('#janela'); d.className = ''; d.replaceChildren(el('h2', { textContent: titulo }), ...corpo, el('div', { className: 'pe' }, ...botoes)); if (modal) d.showModal(); else d.show(); return d; }
 const fecha = () => $('#janela').close();
 const tc = v => { const f = S?.p.fps || 30, q = Math.round(v * f), s = Math.floor(q / f); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}:${String(q % f).padStart(2, '0')}`; }; // código de tempo mm:ss:quadro, como no Premiere
 const tcL = v => { const f = S?.p.fps || 30, q = Math.round(v * f), s = Math.floor(q / f), d = n => String(n).padStart(2, '0'); return `${d(Math.floor(s / 3600))}:${d(Math.floor(s / 60) % 60)}:${d(s % 60)}:${d(q % f)}`; };
@@ -78,7 +78,7 @@ function atalhos() {
 // ---------- abas ----------
 function ir(v) {
   if (['editor'].includes(v) && !S) { aviso('Abra ou crie um projeto primeiro.'); v = 'inicio'; }
-  if (v !== 'editor') parar();
+  sairNovo?.(); if (v !== 'editor') parar();
   if (aba === 'editor' && v !== 'editor' && S) { clearTimeout(salvar); salvar = 0; fazMini(); Guarda.salvar(S.p, { mini: ultimaMiniatura }); }
   aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); pintaTrilho();
   $('#proj').hidden = v === 'inicio' || !S; $('#exportar').hidden = v !== 'editor';
@@ -129,7 +129,7 @@ async function pintaLista() {
   if (ondeAt === 'nuvem') { $('#lista').replaceChildren(el('div', { className: 'nada grande' }, ic('nuvem', 34), el('b', { textContent: 'Nenhum projeto na nuvem ainda' }), el('span', { textContent: 'A nuvem do Aurora (com o ao vivo) chega na próxima etapa. Por enquanto, os projetos ficam neste computador.' }))); return pintaPersonagens(); }
   const dentro = id => todos.filter(r => o.de[r.p.id] === id), soltos = todos.filter(r => !o.pastas.some(x => x.id === o.de[r.p.id]));
   // CARTÃO no jeito do Animador: miniatura com quem fez (em cima à esquerda) e onde está (à direita); nome; quando · quadros · tamanho do quadro; o peso do projeto no canto
-  const cartao = r => { const p = r.p, th = el('span', { className: 'th' }); if (r.mini) th.style.backgroundImage = `url(${r.mini})`;
+  const cartao = r => { const p = r.p, th = el('span', { className: 'th' }); if (r.mini) { th.style.setProperty('--mini', `url(${r.mini})`); th.classList.add('tem'); }
     const cri = quemE(p.criadoPor || p.mudadoPor), mud = quemE(p.mudadoPor), outro = cri !== mud;
     th.append(el('span', { className: 'quem', title: outro ? `Criado por ${cri} · editado por último por ${mud}` : `Criado por ${cri}` }, ...(outro ? [avatar(cri), avatar(mud)] : [avatar(cri)]), el('span', { textContent: cri })),
       el('span', { className: 'onde local', title: 'Só neste computador' }, ic('pc', 13)));
@@ -198,14 +198,21 @@ async function criar() {
     el('h3', { className: 'cr-t', textContent: 'Personalizada' }), el('div', { className: 'cr-f' }, campo('Nome', nome), campo('Formato', fmt), proprio, campo('Ritmo', fps), campo('Personagem', pers))],
     [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Criar', onclick: cria })]);
   d.classList.add('larga', 'criar'); }
+// Nova animação: clicar fora, no X ou Esc fecha e começa no padrão; a coluna da esquerda fica livre para sair sem criar nada
+let sairNovo = null;
 async function editorNovo() {
+  if (sairNovo) return;
   aba = 'editor'; $$('main>section').forEach(x => x.classList.toggle('on', x.id === 's-editor')); pintaTrilho(); $('#proj').hidden = true; $('#exportar').hidden = true;
   const ICF = { short: 'short', video: 'video', quad: 'tela', retrato: 'imagem' }, base = await nomeUnico('Sem título'); let fmt = 'short', foi = false;
   const nome = el('input', { className: 'campo', placeholder: base, maxLength: 120, ariaLabel: 'Nome da animação', onkeydown: e => { if (e.key === 'Enter') fecha(); } });
   const ops = FORMATOS.filter(f => f[2]).map(([v, tt, w, h]) => el('button', { className: 'cr-p' + (v === fmt ? ' on' : ''), onclick: e => { fmt = v; ops.forEach(b => b.classList.toggle('on', b === e.currentTarget)); } }, el('span', { className: 'cm-f' }, ic(ICF[v], 20)), el('b', { textContent: tt }), el('small', { textContent: `${w} × ${h}` })));
-  const vai = tenta(async () => { if (foi) return; foi = true; const f = FORMATOS.find(x => x[0] === fmt); await novo(false, false, { nome: nome.value.trim() || base, largura: f[2], altura: f[3] }); });
-  const d = janela('Nova animação', [el('label', { className: 'cr-c' }, el('span', { textContent: 'Nome' }), nome), el('h3', { className: 'cr-t', textContent: 'Formato' }), el('div', { className: 'cr-ps fmt4' }, ...ops), el('p', { className: 'fraco', textContent: 'Fechar começa como Short, com este nome.' })], [el('button', { className: 'bt p', textContent: 'Começar', onclick: fecha })]);
-  d.classList.add('criar'); d.onclose = () => { d.onclose = null; vai(); }; setTimeout(() => nome.focus());
+  const vai = tenta(async () => { if (foi) return; foi = true; sairNovo = null; const f = FORMATOS.find(x => x[0] === fmt); await novo(false, false, { nome: nome.value.trim() || base, largura: f[2], altura: f[3] }); });
+  const d = janela('Nova animação', [el('label', { className: 'cr-c' }, el('span', { textContent: 'Nome' }), nome), el('h3', { className: 'cr-t', textContent: 'Formato' }), el('div', { className: 'cr-ps fmt4' }, ...ops), el('p', { className: 'fraco', textContent: 'Fechar começa como Short, com este nome.' })], [el('button', { className: 'bt p', textContent: 'Começar', onclick: fecha })], false);
+  const veu = el('div', { className: 'veu-novo', onclick: fecha }), esc = e => { if (e.key === 'Escape') { e.preventDefault(); fecha(); } }, limpa = () => { veu.remove(); removeEventListener('keydown', esc, true); };
+  veu.style.left = $('#trilho').getBoundingClientRect().right + 'px'; document.body.append(veu); addEventListener('keydown', esc, true);
+  d.prepend(el('button', { className: 'x', title: 'Fechar', ariaLabel: 'Fechar', onclick: fecha }, ic('x', 14)));
+  sairNovo = () => { foi = true; sairNovo = null; d.onclose = null; limpa(); fecha(); };
+  d.classList.add('criar', 'novo'); d.onclose = () => { d.onclose = null; limpa(); vai(); }; setTimeout(() => nome.focus());
 }
 function agendaSalvar() { poeSalvo('Salvando…'); clearTimeout(salvar); salvar = setTimeout(tenta(() => salvaJa(true)), 500); }
 // miniatura = o quadro onde a agulha está (o que a pessoa está vendo); no começo do projeto, o de 1 s

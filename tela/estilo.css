@@ -350,3 +350,14 @@ dialog.exportar{width:min(620px,94vw)}.ex-sec{display:grid;gap:8px;margin-bottom
 /* abas da lista: Neste computador em laranja, Na nuvem em azul leve */
 #onde button.local.on{background:var(--locals);color:var(--local)}#onde button.local.on em{background:var(--locals);color:var(--local)}
 #onde button.nuvem.on{background:var(--nuvems);color:var(--nuvem)}#onde button.nuvem.on em{background:var(--nuvems);color:var(--nuvem)}
+/* Nova animação: janela sem travar a coluna da esquerda; X vermelho redondo como nos painéis */
+.veu-novo{position:fixed;top:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:60}
+dialog.novo[open]{position:fixed;inset:0;margin:auto;height:max-content;z-index:61}
+dialog .x{position:absolute;right:12px;top:11px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,69,58,.2);color:#ff6961}[data-tema=claro] dialog .x{color:#d70015}dialog .x:hover{background:rgba(255,69,58,.3)}
+dialog{position:relative}
+/* miniatura sem borda preta: atrás dela, a própria imagem esticada e desfocada */
+.cd .th{overflow:hidden;isolation:isolate}
+.cd .th.tem::before{content:'';position:absolute;inset:-16px;background:var(--mini) center/cover no-repeat;filter:blur(16px) brightness(.75) saturate(1.1)}
+.cd .th.tem::after{content:'';position:absolute;inset:0;background:var(--mini) center/contain no-repeat}
+.cd .th .quem,.cd .th .onde{z-index:2}
+.bus-c .i{top:50%;transform:translateY(-50%);display:grid;line-height:0}.bus-c .i svg{display:block}.bus{padding-top:0;padding-bottom:0;line-height:32px}
