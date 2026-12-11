@@ -323,3 +323,27 @@ h2.sec{font-size:15px;margin:22px 0 10px;gap:6px}h2.sec:first-child{margin-top:6
 .cp-pasta .in .meta{padding-right:0}.cd.solta{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
 .gr.pas{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .volta-pasta{display:flex;align-items:center;gap:10px;margin:6px 0 14px}.volta-pasta h2{font-size:17px;margin:0}.volta-pasta .bt .i{transform:rotate(180deg)}
+/* 11/12/2026: laranja = neste computador, azul leve = na nuvem (cartão, abas e o "Salvo" do Editor) */
+:root{--local:#ff9f0a;--locals:rgba(255,159,10,.16);--nuvem:#64d2ff;--nuvems:rgba(100,210,255,.16)}
+[data-tema=claro],.claro{--local:#c93400;--locals:rgba(255,149,0,.16);--nuvem:#0071a4;--nuvems:rgba(90,200,250,.2)}
+.cd .th .onde.local{background:var(--local);color:#1c1000}.cd .th .onde.nuvem{background:var(--nuvem);color:#00202e}
+#onde button.local .i{color:var(--local)}#onde button.nuvem .i{color:var(--nuvem)}
+.salvo{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border-radius:13px;font-weight:600;font-size:12px}
+.salvo.local{background:var(--locals);color:var(--local)}.salvo.nuvem{background:var(--nuvems);color:var(--nuvem)}
+/* o nome do projeto parece campo: borda e fundo escuro */
+#proj #proj-nome{height:30px;min-width:180px;max-width:320px;padding:0 10px;border-radius:8px;border:1px solid var(--l);background:rgba(0,0,0,.32);color:var(--t);font-weight:600;font-size:13px}
+#proj #proj-nome:hover{border-color:var(--t3)}#proj #proj-nome:focus{border-color:var(--ac);outline:0;box-shadow:0 0 0 3px var(--acs)}
+#proj.ilha{gap:10px;padding:0 8px}
+/* Editor sem projeto: fica, mas apagado */
+.tr.apagado{opacity:.45}.tr.apagado:hover{opacity:.85}.tr.apagado.on{opacity:1}
+.cr-p.on{border-color:var(--ac);background:var(--acs)}.cr-ps.fmt4{grid-template-columns:repeat(4,1fr);margin:0 0 10px}dialog.criar .cr-c+.cr-t{margin-top:16px}
+/* exportação avançada (como a do Animador) */
+dialog.exportar{width:min(620px,94vw)}.ex-sec{display:grid;gap:8px;margin-bottom:14px}.ex-sec[hidden]{display:none}.ex-l{font-size:12px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.04em}
+.ex-nome{display:flex;align-items:center;gap:0}.ex-nome .campo{border-radius:8px 0 0 8px}.ex-ext{height:34px;display:grid;place-items:center;padding:0 12px;border-radius:0 8px 8px 0;background:var(--f4);color:var(--t2);font-size:13px}
+.ex-tipos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ex-tipos .cr-p:disabled{opacity:.4;cursor:default}.ex-tipos .cr-p:disabled:hover{border-color:transparent;background:var(--f3)}
+.ex-grade{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}.ex-seg{justify-self:start}.ex-qd{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2)}.ex-qd[hidden]{display:none}.ex-qd .campo{width:96px}
+.ex-ops{display:flex;gap:18px;flex-wrap:wrap}.chk{display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}.chk input{accent-color:var(--ac)}
+.ex-res{margin:4px 0 0;padding:10px 12px;border-radius:8px;background:var(--f3);font-size:12px;color:var(--t2)}
+#exportar .i:last-child{margin-left:2px;opacity:.8}
+.ex-grade .cr-c:first-child{grid-column:auto}
+[data-tema=claro] #proj #proj-nome{background:#e9e9ee}

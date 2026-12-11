@@ -7,7 +7,7 @@ import { carregarPersonagem, quadro } from './desenho.js';
 import * as Poses from './poses.js';
 import { montar as montarImportado } from './importar.js';
 import { Guarda, nomePeloConteudo } from './guarda.js';
-import { exportar } from './exportar.js';
+import { exportar, exportarSom, exportarSrt } from './exportar.js';
 import { ligarCenarios } from './cenarios.js';
 import { transcrever } from './transcrever.js';
 import { ligarPlayer } from './player.js';
@@ -55,10 +55,10 @@ const achaRecente = async () => { recente = (await Guarda.projetos()).sort((a, b
 function pintaTrilho() {
   const item = (v, icone, nome, dica = nome, f) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), ...(f ? { onclick: f } : { 'data-ir': v }), title: dica, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
   const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })), bl = el('span', { className: 'tr-ic bl' }); bl.innerHTML = BLENDER;
-  const mini = S ? ultimaMiniatura : recente?.mini, ed = mini ? el('span', { className: 'tr-ic ed', style: `background-image:url("${mini}")` }) : el('span', { className: 'tr-ic ed sem' }, ic('editor', 18));
-  const dicaEd = S ? `${NOMES.editor} · ${S.p.nome}` : recente ? `Abrir "${recente.p.nome}" no ${NOMES.editor}` : 'Criar uma animação';
-  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', sigla('Ca', '#c99bff', '#1d0f33'), NOMES.poses),
-    item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(async () => recente ? abrir(recente.p.id) : criar())), item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', '#6bffc8', '#06291f'), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
+  const mini = S ? ultimaMiniatura : null, ed = mini ? el('span', { className: 'tr-ic ed', style: `background-image:url("${mini}")` }) : el('span', { className: 'tr-ic ed sem' }, ic('editor', 18));
+  const dicaEd = S ? `${NOMES.editor} · ${S.p.nome}` : 'Nova animação';
+  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', sigla('Ca', '#ff6b6b', '#3a0d12'), NOMES.poses),
+    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', '#8fd8ff', '#072a3f'), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
 }
 // painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
 function painelD(titulo, ...corpo) {
@@ -78,6 +78,7 @@ function atalhos() {
 function ir(v) {
   if (['editor'].includes(v) && !S) { aviso('Abra ou crie um projeto primeiro.'); v = 'inicio'; }
   if (v !== 'editor') parar();
+  if (aba === 'editor' && v !== 'editor' && S) { clearTimeout(salvar); salvar = 0; fazMini(); Guarda.salvar(S.p, { mini: ultimaMiniatura }); }
   aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); pintaTrilho();
   $('#proj').hidden = v === 'inicio' || !S; $('#exportar').hidden = v !== 'editor';
   if (v === 'inicio') pintaLista(); if (v === 'poses') pintaPoses(); if (v === 'cenarios') Cen.abre(); if (v === 'editor') Guarda.personagens().then(l => { listaPers = l.map(r => [r.id, r.nome]); pintaEditor(); });
@@ -88,6 +89,8 @@ function ir(v) {
 // pastas de projetos: só neste navegador { pastas: [{ id, nome }], de: { idDoProjeto: idDaPasta } }
 const Pastas = { ler() { try { return { pastas: [], de: {}, ...JSON.parse(localStorage.getItem('aurora-pastas') || '{}') }; } catch { return { pastas: [], de: {} }; } }, gravar(o) { localStorage.setItem('aurora-pastas', JSON.stringify(o)); } };
 let pastaAt = '', ondeAt = 'local';
+async function nomeUnico(base, menos) { base = String(base ?? '').trim().slice(0, 120) || 'Sem título'; const usados = new Set((await Guarda.projetos()).filter(r => r.p.id !== menos).map(r => r.p.nome.toLowerCase())); if (!usados.has(base.toLowerCase())) return base;
+  const raiz = base.replace(/\s*\(\d+\)$/, ''); for (let n = 1; ; n++) { const v = `${raiz} (${n})`; if (!usados.has(v.toLowerCase())) return v; } }
 const quando = d => { const m = (Date.now() - d) / 6e4, dt = new Date(d), hh = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); if (m < 1) return 'agora'; if (m < 60) return `há ${Math.floor(m)} min`; const ontem = new Date(); ontem.setDate(ontem.getDate() - 1); if (dt.toDateString() === new Date().toDateString()) return `hoje, ${hh}`; if (dt.toDateString() === ontem.toDateString()) return `ontem, ${hh}`; return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '') + ', ' + hh; };
 const inicial = n => el('i', { className: 'av', textContent: (n || '?').trim()[0]?.toUpperCase() || '?', title: n });
 function moverPara(id, pasta) { const o = Pastas.ler(); if (pasta) o.de[id] = pasta; else delete o.de[id]; Pastas.gravar(o); pintaLista(); }
@@ -96,8 +99,8 @@ function renomeia(titulo, atual, f) { const i = el('input', { className: 'campo'
 const apagaProjeto = r => janela('Apagar este projeto?', [el('p', { textContent: `"${r.p.nome}" só existe neste computador e não volta.` })], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt perigo', textContent: 'Apagar', onclick: tenta(async () => { if (S?.p.id === r.p.id) S = null; await Guarda.apagar(r.p.id); fecha(); pintaLista(); }) })]);
 function menuProjeto(e, r) {
   const o = Pastas.ler();
-  menu(e, [{ t: 'Abrir', ic: 'abrir', f: tenta(() => abrir(r.p.id)) }, { t: 'Renomear', ic: 'lapis', f: () => renomeia('Renomear projeto', r.p.nome, async n => { await Guarda.salvar({ ...r.p, nome: n }, { mini: r.mini }); if (S?.p.id === r.p.id) S.faz('renomear', { nome: n }); pintaLista(); }) },
-    { t: 'Duplicar', ic: 'copiar', f: tenta(async () => { await salvaJa(); const n = { ...structuredClone(r.p), id: 'p' + Math.random().toString(36).slice(2, 9), nome: r.p.nome + ' (cópia)', criadoEm: Date.now(), mudadoEm: Date.now(), mudadoPor: AUTOR }; await Guarda.salvar(n, { mini: r.mini }); if (o.de[r.p.id]) moverPara(n.id, o.de[r.p.id]); else pintaLista(); aviso('Projeto duplicado.'); }) }, '-',
+  menu(e, [{ t: 'Abrir', ic: 'abrir', f: tenta(() => abrir(r.p.id)) }, { t: 'Renomear', ic: 'lapis', f: () => renomeia('Renomear projeto', r.p.nome, async n => { n = await nomeUnico(n, r.p.id); await Guarda.salvar({ ...r.p, nome: n }, { mini: r.mini }); if (S?.p.id === r.p.id) S.faz('renomear', { nome: n }); pintaLista(); }) },
+    { t: 'Duplicar', ic: 'copiar', f: tenta(async () => { await salvaJa(); const n = { ...structuredClone(r.p), id: 'p' + Math.random().toString(36).slice(2, 9), nome: await nomeUnico(r.p.nome), criadoEm: Date.now(), mudadoEm: Date.now(), criadoPor: AUTOR, mudadoPor: AUTOR }; await Guarda.salvar(n, { mini: r.mini }); if (o.de[r.p.id]) moverPara(n.id, o.de[r.p.id]); else pintaLista(); aviso('Projeto duplicado.'); }) }, '-',
     ...o.pastas.filter(x => x.id !== o.de[r.p.id]).map(x => ({ t: 'Mover para ' + x.nome, ic: 'pastaF', f: () => moverPara(r.p.id, x.id) })),
     o.de[r.p.id] ? { t: 'Tirar da pasta', ic: 'pastaF', f: () => moverPara(r.p.id, '') } : null, { t: 'Mover para pasta nova…', ic: 'pasta', f: () => novaPasta(id => moverPara(r.p.id, id)) }, '-',
     { t: 'Apagar', ic: 'lixo', perigo: true, f: () => apagaProjeto(r) }]);
@@ -120,7 +123,7 @@ async function pintaLista() {
   await salvaJa(); const q = $('#busca').value.trim().toLowerCase(), ord = $('#ordem').value, o = Pastas.ler();
   if (pastaAt && !o.pastas.some(x => x.id === pastaAt)) pastaAt = '';
   const todos = (await Guarda.projetos()).sort((a, b) => ord === 'nome' ? a.p.nome.localeCompare(b.p.nome, 'pt') : ord === 'criado' ? a.p.criadoEm - b.p.criadoEm : b.p.mudadoEm - a.p.mudadoEm);
-  $('#onde').replaceChildren(...[['local', 'pc', 'Neste computador', todos.length], ['nuvem', 'nuvem', 'Na nuvem', 0]].map(([v, i, t, n]) => el('button', { className: ondeAt === v ? 'on' : '', onclick: () => { ondeAt = v; pintaLista(); } }, ic(i, 15), t, el('em', { textContent: n }))));
+  $('#onde').replaceChildren(...[['local', 'pc', 'Neste computador', todos.length], ['nuvem', 'nuvem', 'Na nuvem', 0]].map(([v, i, t, n]) => el('button', { className: v + (ondeAt === v ? ' on' : ''), onclick: () => { ondeAt = v; pintaLista(); } }, ic(i, 15), t, el('em', { textContent: n }))));
   $('#pastas').hidden = true;
   if (ondeAt === 'nuvem') { $('#lista').replaceChildren(el('div', { className: 'nada grande' }, ic('nuvem', 34), el('b', { textContent: 'Nenhum projeto na nuvem ainda' }), el('span', { textContent: 'A nuvem do Aurora (com o ao vivo) chega na próxima etapa. Por enquanto, os projetos ficam neste computador.' }))); return pintaPersonagens(); }
   const dentro = id => todos.filter(r => o.de[r.p.id] === id), soltos = todos.filter(r => !o.pastas.some(x => x.id === o.de[r.p.id]));
@@ -128,7 +131,7 @@ async function pintaLista() {
   const cartao = r => { const p = r.p, th = el('span', { className: 'th' }); if (r.mini) th.style.backgroundImage = `url(${r.mini})`;
     const outro = p.criadoPor && p.mudadoPor && p.criadoPor !== p.mudadoPor;
     th.append(el('span', { className: 'quem', title: outro ? `Criado por ${p.criadoPor} · editado por último por ${p.mudadoPor}` : `Criado por ${p.criadoPor || p.mudadoPor}` }, ...(outro ? [avatar(p.criadoPor), avatar(p.mudadoPor)] : [avatar(p.criadoPor || p.mudadoPor)]), el('span', { textContent: outro ? `${p.criadoPor} · editado por ${p.mudadoPor}` : p.criadoPor || p.mudadoPor })),
-      el('span', { className: 'onde', title: 'Só neste computador' }, ic('pc', 13)));
+      el('span', { className: 'onde local', title: 'Só neste computador' }, ic('pc', 13)));
     const pv = converter(p), Q = Math.round(duracao(pv) * pv.fps), tam = el('em', { className: 'tam' });
     tamanhoDe(r).then(n => { tam.textContent = fmtTam(n); tam.title = 'Tamanho do projeto com os sons, imagens e vídeos'; });
     return el('div', { className: 'cd', draggable: true, ondragstart: e => { e.dataTransfer.setData('aurora/projeto', p.id); e.dataTransfer.effectAllowed = 'move'; }, oncontextmenu: e => menuProjeto(e, r) },
@@ -169,12 +172,12 @@ async function comeca(p) {
   for (const a of p.audios) await carregaSom(a.arquivo);
   for (const m of p.midia || []) if (m.tipo !== 'audio') await Midia.carrega(m).catch(e => aviso(e.message, true));
   { const k = 960 / Math.max(p.largura, p.altura); $('#palco').width = Math.round(p.largura * k); $('#palco').height = Math.round(p.altura * k); }
-  S = new Sessao(p, { personagens, sons, autor: AUTOR }); t = 0; sel = null; S.ouvir.add(q => { if (toca && ['mixer', 'mudarAudio', 'audio', 'tirarAudio', 'opcao'].includes(q)) { const v = t; parar(); t = v; tocar(); } agendaSalvar(); if (sel && !item()) sel = null; pintaEditor(); }); $('#proj-nome').value = p.nome; $('#salvo').textContent = 'Salvo neste computador';
+  S = new Sessao(p, { personagens, sons, autor: AUTOR }); t = 0; sel = null; S.ouvir.add(q => { if (toca && ['mixer', 'mudarAudio', 'audio', 'tirarAudio', 'opcao'].includes(q)) { const v = t; parar(); t = v; tocar(); } agendaSalvar(); if (sel && !item()) sel = null; pintaEditor(); }); $('#proj-nome').value = p.nome; poeSalvo('Salvo neste computador'); ultimaMiniatura = null;
 }
-const abrir = async id => { await salvaJa(); const r = await Guarda.abrir(id); if (!r) throw Error('projeto não encontrado'); await comeca(r.p); ir('editor'); };
+const abrir = async id => { await salvaJa(); const r = await Guarda.abrir(id); if (!r) throw Error('projeto não encontrado'); await comeca(r.p); ultimaMiniatura = r.mini || fazMini(); ir('editor'); };
 /** Projeto novo. deitado = Vídeo 16:9; o = { largura, altura, fps, nome, personagem } para o personalizado. */
-const novo = async (deitado, voz, o = {}) => { await salvaJa(); const n = (await Guarda.projetos()).length + 1, W = o.largura || (deitado ? 1920 : 1080), H = o.altura || (deitado ? 1080 : 1920);
-  const p = novoProjeto({ nome: o.nome || (W > H ? 'Vídeo ' : 'Short ') + n, autor: AUTOR, largura: W, altura: H, fps: o.fps || 30, personagem: o.personagem || 'problems' });
+const novo = async (deitado, voz, o = {}) => { await salvaJa(); const W = o.largura || (deitado ? 1920 : 1080), H = o.altura || (deitado ? 1080 : 1920);
+  const p = novoProjeto({ nome: await nomeUnico(o.nome || (W > H ? 'Vídeo' : 'Short')), autor: AUTOR, largura: W, altura: H, fps: o.fps || 30, personagem: o.personagem || 'problems' });
   p.elenco[0] = { ...p.elenco[0], x: W / 2, y: Math.round(H * 1.0833), escala: +(1.05 * H / 1920).toFixed(3) }; // o mesmo enquadramento do Short em qualquer tamanho
   await comeca(p); await salvaJa(true); ir('editor'); if (voz) $('#arq-voz').click(); };
 const FORMATOS = [['short', 'Vertical 9:16', 1080, 1920], ['video', 'Deitado 16:9', 1920, 1080], ['quad', 'Quadrado 1:1', 1080, 1080], ['retrato', 'Retrato 4:5', 1080, 1350], ['proprio', 'Tamanho próprio', 0, 0]];
@@ -194,8 +197,22 @@ async function criar() {
     el('h3', { className: 'cr-t', textContent: 'Personalizada' }), el('div', { className: 'cr-f' }, campo('Nome', nome), campo('Formato', fmt), proprio, campo('Ritmo', fps), campo('Personagem', pers))],
     [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Criar', onclick: cria })]);
   d.classList.add('larga', 'criar'); }
-function agendaSalvar() { $('#salvo').textContent = 'Salvando…'; clearTimeout(salvar); salvar = setTimeout(tenta(() => salvaJa(true)), 500); }
-async function salvaJa(forca) { if (!S || !forca && !salvar) return; clearTimeout(salvar); salvar = 0; const c = el('canvas', { width: S.p.largura > S.p.altura ? 320 : 180, height: S.p.largura > S.p.altura ? 180 : 320 }); quadro(c.getContext('2d'), S.p, personagens, estado(S.p, personagens, Math.min(1, duracao(S.p) / 3)), Midia.recursos); ultimaMiniatura = c.toDataURL('image/jpeg', .8); await Guarda.salvar(S.p, { mini: ultimaMiniatura }); pintaTrilho(); $('#salvo').textContent = 'Salvo neste computador'; }
+async function editorNovo() {
+  aba = 'editor'; $$('main>section').forEach(x => x.classList.toggle('on', x.id === 's-editor')); pintaTrilho(); $('#proj').hidden = true; $('#exportar').hidden = true;
+  const ICF = { short: 'short', video: 'video', quad: 'tela', retrato: 'imagem' }, base = await nomeUnico('Sem título'); let fmt = 'short', foi = false;
+  const nome = el('input', { className: 'campo', placeholder: base, maxLength: 120, ariaLabel: 'Nome da animação', onkeydown: e => { if (e.key === 'Enter') fecha(); } });
+  const ops = FORMATOS.filter(f => f[2]).map(([v, tt, w, h]) => el('button', { className: 'cr-p' + (v === fmt ? ' on' : ''), onclick: e => { fmt = v; ops.forEach(b => b.classList.toggle('on', b === e.currentTarget)); } }, el('span', { className: 'cm-f' }, ic(ICF[v], 20)), el('b', { textContent: tt }), el('small', { textContent: `${w} × ${h}` })));
+  const vai = tenta(async () => { if (foi) return; foi = true; const f = FORMATOS.find(x => x[0] === fmt); await novo(false, false, { nome: nome.value.trim() || base, largura: f[2], altura: f[3] }); });
+  const d = janela('Nova animação', [el('label', { className: 'cr-c' }, el('span', { textContent: 'Nome' }), nome), el('h3', { className: 'cr-t', textContent: 'Formato' }), el('div', { className: 'cr-ps fmt4' }, ...ops), el('p', { className: 'fraco', textContent: 'Fechar começa como Short, com este nome.' })], [el('button', { className: 'bt p', textContent: 'Começar', onclick: fecha })]);
+  d.classList.add('criar'); d.onclose = () => { d.onclose = null; vai(); }; setTimeout(() => nome.focus());
+}
+function agendaSalvar() { poeSalvo('Salvando…'); clearTimeout(salvar); salvar = setTimeout(tenta(() => salvaJa(true)), 500); }
+// miniatura = o quadro onde a agulha está (o que a pessoa está vendo); no começo do projeto, o de 1 s
+function fazMini() { if (!S) return null; const k = 320 / Math.max(S.p.largura, S.p.altura), c = el('canvas', { width: Math.round(S.p.largura * k), height: Math.round(S.p.altura * k) }), d = duracao(S.p);
+  quadro(c.getContext('2d'), S.p, personagens, estado(S.p, personagens, t > 0 ? Math.min(t, d) : Math.min(1, d / 3)), Midia.recursos); return ultimaMiniatura = c.toDataURL('image/jpeg', .8); }
+async function salvaJa(forca) { if (!S || !forca && !salvar) return; clearTimeout(salvar); salvar = 0; fazMini(); await Guarda.salvar(S.p, { mini: ultimaMiniatura }); pintaTrilho(); poeSalvo('Salvo neste computador'); }
+// onde o projeto está: neste computador (laranja, com o computador) ou na nuvem (azul leve, com a nuvem)
+const poeSalvo = (txt, onde = 'local') => { const e = $('#salvo'); e.className = 'salvo ' + onde; e.title = onde === 'local' ? 'Este projeto fica só neste computador' : 'Este projeto fica na nuvem da equipe'; e.replaceChildren(ic(onde === 'local' ? 'pc' : 'nuvem', 13), el('span', { textContent: txt })); };
 
 // ---------- transcrição (painel da esquerda) ----------
 let transcrevendo = false, spans = [];
@@ -497,11 +514,57 @@ function pintaTempo() {
 }
 let semente = 1;
 const montar = tenta(async () => { parar(); const refaz = () => { semente++; S.faz('montarPelaVoz', { audio: vozA().id, semente }); fecha(); aviso('Montado de novo. Ctrl+Z volta.'); }; if (!S.p.poses.length) return refaz(); janela('Montar de novo pela voz?', [el('p', { textContent: 'As poses e os cortes serão trocados. As expressões e as legendas ficam. Ctrl+Z volta.' })], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Montar', onclick: tenta(async () => refaz()) })]); });
-const exporta = tenta(async () => {
+const limpaNome = v => String(v).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'animação';
+const baixa = (b, nome) => { const u = URL.createObjectURL(b); el('a', { href: u, download: nome }).click(); setTimeout(() => URL.revokeObjectURL(u), 60e3); };
+async function rodaVideo(op = {}, nomeArq = S.p.nome) {
   parar(); const c = new AbortController(), pr = el('progress', { max: 1, value: 0 }), d = janela('Exportando o vídeo', [pr], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: () => { c.abort(); fecha(); } })]); d.onclose = () => c.abort();
-  let url; try { const b = await exportar(S.p, personagens, sons, { avisa: v => pr.value = v, sinal: c.signal, recursos: Midia.recursos }); if (c.signal.aborted) return; url = URL.createObjectURL(b); window.ULTIMO_VIDEO = b; d.onclose = null; fecha(); } catch (e) { d.onclose = null; fecha(); throw e; }
-  const nome = S.p.nome.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.mp4', f = janela('Vídeo pronto', [el('video', { src: url, controls: true })], [el('button', { className: 'bt', textContent: 'Fechar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Baixar', onclick: () => el('a', { href: url, download: nome }).click() })]); f.onclose = () => { if (f.open) return; /* aviso atrasado da janela anterior */ f.onclose = null; f.replaceChildren(); setTimeout(() => URL.revokeObjectURL(url), 60e3); };
-});
+  let url; try { const b = await exportar(S.p, personagens, sons, { avisa: v => pr.value = v, sinal: c.signal, recursos: Midia.recursos, ...op }); if (c.signal.aborted) return; url = URL.createObjectURL(b); window.ULTIMO_VIDEO = b; d.onclose = null; fecha(); } catch (e) { d.onclose = null; fecha(); throw e; }
+  const nome = limpaNome(nomeArq) + '.mp4', f = janela('Vídeo pronto', [el('video', { src: url, controls: true })], [el('button', { className: 'bt', textContent: 'Fechar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Baixar', onclick: () => el('a', { href: url, download: nome }).click() })]); f.onclose = () => { if (f.open) return; /* aviso atrasado da janela anterior */ f.onclose = null; f.replaceChildren(); setTimeout(() => URL.revokeObjectURL(url), 60e3); };
+}
+// EXPORTAÇÃO: a rápida sai como sempre (MP4 do projeto inteiro); a avançada tem as opções da do Animador
+const exporta = tenta(() => rodaVideo());
+const QUAL = { normal: ['Normal', .16], alta: ['Alta', .24], max: ['Máxima', .4] }, MBPS = [1, 60];
+function exportaAvancada() {
+  parar(); const P = S.p, seg = duracao(P), Q = Math.max(1, Math.round(seg * P.fps)), temSom = P.audios.length > 0, temLeg = P.legendas.length > 0;
+  const o = { tipo: 'mp4', escala: 1, qual: 'max', mbps: 0, trecho: 'tudo' };
+  const nome = el('input', { className: 'campo', value: P.nome, maxLength: 80, ariaLabel: 'Nome do arquivo' }), ext = el('span', { className: 'ex-ext' }), usa = el('input', { type: 'checkbox', checked: true });
+  usa.onchange = () => { if (usa.checked) nome.value = P.nome; }; nome.oninput = () => { usa.checked = nome.value === P.nome; };
+  const TIPOS = [['mp4', 'video', 'Vídeo MP4', 'com imagem e som'], ['png', 'imagem', 'Imagem', 'o quadro da agulha (PNG)'], ['wav', 'som', 'Só o som', temSom ? 'a mistura em WAV' : 'este projeto não tem som', !temSom], ['srt', 'legenda', 'Legendas', temLeg ? 'arquivo .srt para o YouTube' : 'este projeto não tem legendas', !temLeg]];
+  const tipos = TIPOS.map(([v, i, tt, sub, off]) => el('button', { className: 'cr-p', disabled: !!off, onclick: () => { o.tipo = v; pinta(); } }, el('span', { className: 'cm-f' }, ic(i, 18)), el('b', { textContent: tt }), el('small', { textContent: sub })));
+  const tam = el('select', { className: 'campo', ariaLabel: 'Tamanho', onchange: () => { o.escala = +tam.value; pinta(); } }, ...[[1, 'Original'], [.75, '75%'], [.5, 'Metade (mais rápido)'], [.25, 'Um quarto (rascunho)']].map(([v, n]) => el('option', { value: v, textContent: `${n} · ${Math.round(P.largura * v / 2) * 2}×${Math.round(P.altura * v / 2) * 2}` })));
+  const qual = el('select', { className: 'campo', ariaLabel: 'Qualidade', onchange: () => { o.qual = qual.value; pinta(); } }, ...Object.entries(QUAL).map(([v, [n]]) => el('option', { value: v, textContent: n, selected: v === 'max' })), el('option', { value: 'custom', textContent: 'Personalizada' }));
+  const mbps = el('input', { className: 'campo', type: 'number', min: MBPS[0], max: MBPS[1], step: .5, title: 'Quanto maior, melhor a imagem e maior o arquivo', ariaLabel: 'Bitrate em Mbps', oninput: () => { o.qual = 'custom'; qual.value = 'custom'; o.mbps = +mbps.value; pinta(true); } });
+  const segs = [['tudo', 'Tudo'], ['quadros', 'Escolher os quadros']].map(([v, tt]) => el('button', { textContent: tt, onclick: () => { o.trecho = v; pinta(); } }));
+  const num = (v, r) => el('input', { className: 'campo', type: 'number', min: 1, max: Q, value: v, ariaLabel: r, oninput: () => pinta() }), de = num(1, 'Do quadro'), ate = num(Q, 'Até o quadro');
+  const qd = el('div', { className: 'ex-qd' }, el('span', { textContent: 'do quadro' }), de, el('span', { textContent: 'até' }), ate);
+  const chk = (tt, off, dica) => { const c = el('input', { type: 'checkbox', checked: !off, disabled: !!off, onchange: () => pinta() }); return [c, el('label', { className: 'chk', title: dica || '' }, c, tt + (off ? ' (não tem)' : ''))]; };
+  const [cSom, lSom] = chk('Com som', !temSom), [cLeg, lLeg] = chk('Com legendas', !temLeg), [cNiv, lNiv] = chk('Nivelar o volume (−14 LUFS)', !temSom, 'Leva o volume a −14 LUFS, o dos Shorts e do YouTube. Desligado, fica o volume da mistura. O pico fica sempre em −1 dB.');
+  const res = el('p', { className: 'ex-res' });
+  const sec = (tt, ...f) => el('div', { className: 'ex-sec' }, tt ? el('span', { className: 'ex-l', textContent: tt }) : null, ...f);
+  const sMp4 = sec(null, el('div', { className: 'ex-grade' }, el('label', { className: 'cr-c' }, el('span', { textContent: 'Tamanho' }), tam), el('label', { className: 'cr-c' }, el('span', { textContent: 'Qualidade' }), qual), el('label', { className: 'cr-c' }, el('span', { textContent: 'Bitrate (Mbps)' }), mbps)));
+  const sTr = sec('Trecho', el('nav', { className: 'seg ex-seg' }, ...segs), qd), sOps = sec(null, el('div', { className: 'ex-ops' }, lSom, lLeg)), sNiv = sec(null, el('div', { className: 'ex-ops' }, lNiv));
+  const trecho = () => { const a = o.trecho === 'tudo' ? 1 : Math.max(1, Math.min(Q, Math.round(+de.value || 1))), b = o.trecho === 'tudo' ? Q : Math.max(a, Math.min(Q, Math.round(+ate.value || Q))); return [a, b]; };
+  const taxa = () => { const w = Math.round(P.largura * o.escala / 2) * 2, h = Math.round(P.altura * o.escala / 2) * 2, v = o.qual === 'custom' && o.mbps ? o.mbps : w * h * P.fps * QUAL[o.qual === 'custom' ? 'max' : o.qual][1] / 1e6; return Math.min(MBPS[1], Math.max(MBPS[0], v)); };
+  const pinta = digitando => {
+    tipos.forEach((b, k) => b.classList.toggle('on', TIPOS[k][0] === o.tipo)); segs.forEach((b, k) => b.classList.toggle('on', ['tudo', 'quadros'][k] === o.trecho)); qd.hidden = o.trecho !== 'quadros';
+    ext.textContent = '.' + o.tipo; sMp4.hidden = sOps.hidden = o.tipo !== 'mp4'; sTr.hidden = o.tipo === 'png'; sNiv.hidden = !['mp4', 'wav'].includes(o.tipo);
+    if (!digitando) mbps.value = (Math.round(taxa() * 10) / 10).toString();
+    const [a, b] = trecho(), dur = (b - a + 1) / P.fps, w = Math.round(P.largura * o.escala / 2) * 2, h = Math.round(P.altura * o.escala / 2) * 2, mb = taxa() * dur / 8 + (cSom.checked && temSom ? .024 * dur : 0);
+    res.textContent = o.tipo === 'mp4' ? `${w}×${h} · ${P.fps} quadros/s · ${b - a + 1} quadros (${mmss(dur)}) · cerca de ${Math.max(1, Math.round(mb))} MB`
+      : o.tipo === 'png' ? `${P.largura}×${P.altura} · o quadro ${Math.round(t * P.fps) + 1}, onde a agulha está` : o.tipo === 'wav' ? `${b - a + 1} quadros (${mmss(dur)}) · 48 kHz, estéreo · cerca de ${Math.max(1, Math.round(dur * .192))} MB` : `${P.legendas.filter(x => x.fim > (a - 1) / P.fps && x.t < b / P.fps).length} legendas`;
+  };
+  const vai = tenta(async () => {
+    const [a, b] = trecho(), arq = limpaNome(nome.value || P.nome), t0 = (a - 1) / P.fps, t1 = b / P.fps; fecha();
+    if (o.tipo === 'mp4') return rodaVideo({ escala: o.escala, mbps: taxa(), de: t0, ate: t1, som: cSom.checked, nivelar: cNiv.checked, legendas: cLeg.checked ? undefined : false }, arq);
+    if (o.tipo === 'png') { const c = el('canvas', { width: P.largura, height: P.altura }); quadro(c.getContext('2d'), P, personagens, estado(P, personagens, t), Midia.recursos); return baixa(await new Promise(r => c.toBlob(r, 'image/png')), arq + '.png'); }
+    if (o.tipo === 'wav') { for (const x of P.audios) await carregaSom(x.arquivo); aviso('Preparando o som…'); return baixa(await exportarSom(P, sons, { de: t0, ate: t1, nivelar: cNiv.checked }), arq + '.wav'); }
+    baixa(exportarSrt(P, { de: t0, ate: t1 }), arq + '.srt');
+  });
+  const d = janela('Exportação avançada', [sec('Nome do arquivo', el('div', { className: 'ex-nome' }, nome, ext), el('label', { className: 'chk' }, usa, 'Usar o nome do projeto')), sec('O que exportar', el('div', { className: 'ex-tipos' }, ...tipos)), sMp4, sTr, sOps, sNiv, res],
+    [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Exportar', onclick: vai })]);
+  d.classList.add('criar', 'exportar'); pinta();
+}
+const menuExportar = e => { const r = e.currentTarget.getBoundingClientRect(); menu({ preventDefault() {}, stopPropagation() {}, clientX: r.right - 220, clientY: r.bottom + 6 }, [{ t: 'Exportação rápida', ic: 'video', f: exporta }, { t: 'Exportação avançada', ic: 'ajustes', f: () => exportaAvancada() }]); };
 
 // ---------- começo ----------
 document.title = `${NOMES.programa} · ${NOMES.estudio}`; $$('[data-nome]').forEach(e => { e.textContent = NOMES[e.dataset.nome]; });
@@ -541,8 +604,8 @@ $('#arq-som').onchange = tenta(async e => { const l = [...e.target.files]; e.tar
 $('#criar').onclick = tenta(criar); $('#ordem').onchange = tenta(pintaLista);
 const zoomTl = v => { escala = Math.max(30, Math.min(300, v)); $('#tl-zoom').value = escala; if (S) { pintaFaixas(); pintaTempo(); } }; $('#tl-zoom').oninput = e => zoomTl(+e.target.value); $('#tl-menos').onclick = () => zoomTl(escala / 1.25); $('#tl-mais').onclick = () => zoomTl(escala * 1.25);
 $('#faixas').addEventListener('wheel', e => { if (!e.ctrlKey && !e.altKey) return; e.preventDefault(); zoomTl(escala * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
-const passo = d => { if (!S) return; parar(); t = Math.min(duracao(S.p), Math.max(0, (Math.round(t * S.p.fps) + d) / S.p.fps)); pintaTempo(); }; $('#q-ant').onclick = () => passo(-1); $('#q-prox').onclick = () => passo(1); $('#ir-ini').onclick = () => { if (S) vaiPara(0); }; $('#ir-fim').onclick = () => { if (S) vaiPara(duracao(S.p)); }; $('#busca').oninput = tenta(pintaLista); $('#tocar').onclick = tocar; $('#montar').onclick = montar; $('#exportar').onclick = exporta; $('#desfaz').onclick = () => S.desfaz(); $('#refaz').onclick = () => S.refaz();
-$('#proj-nome').onchange = tenta(async e => S.faz('renomear', { nome: e.target.value })); $('#proj-nome').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+const passo = d => { if (!S) return; parar(); t = Math.min(duracao(S.p), Math.max(0, (Math.round(t * S.p.fps) + d) / S.p.fps)); pintaTempo(); }; $('#q-ant').onclick = () => passo(-1); $('#q-prox').onclick = () => passo(1); $('#ir-ini').onclick = () => { if (S) vaiPara(0); }; $('#ir-fim').onclick = () => { if (S) vaiPara(duracao(S.p)); }; $('#busca').oninput = tenta(pintaLista); $('#tocar').onclick = tocar; $('#montar').onclick = montar; $('#exportar').onclick = menuExportar; $('#desfaz').onclick = () => S.desfaz(); $('#refaz').onclick = () => S.refaz();
+$('#proj-nome').onchange = tenta(async e => { const n = await nomeUnico(e.target.value, S.p.id); S.faz('renomear', { nome: n }); e.target.value = n; }); $('#proj-nome').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 const poeTema = v => { document.documentElement.dataset.tema = v; $('#tema').replaceChildren(ic(v === 'claro' ? 'lua' : 'sol')); $('#tema').title = v === 'claro' ? 'Tema escuro' : 'Tema claro'; try { localStorage.setItem('ep-tema', v); } catch { } }; poeTema(document.documentElement.dataset.tema || 'escuro'); addEventListener('storage', e => { if (e.key === 'ep-tema') poeTema(e.newValue === 'claro' ? 'claro' : 'escuro'); }); $('#tema').onclick = () => poeTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro');
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#janela').open) return; if (e.key === '?') { e.preventDefault(); atalhos(); } else if (e.key === 'Escape' && !$('#painel').hidden) { e.stopImmediatePropagation(); fechaPainel(); } }, true);
 addEventListener('keydown', e => {

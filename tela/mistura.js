@@ -31,15 +31,15 @@ export function montaMistura(ctx, proj, sons, destino, t0 = 0, ini = 0, vel = 1)
 }
 
 /** Só a mistura, do jeito que está no painel (para medir a mistura inteira). */
-export async function misturaCrua(proj, sons, seg, taxa = 48000) {
+export async function misturaCrua(proj, sons, seg, taxa = 48000, t0 = 0) { // t0: começa deste segundo do projeto (exportar um trecho)
   const c = new OfflineAudioContext(2, Math.max(1, Math.ceil(seg * taxa)), taxa);
   for (const a of proj.audios) if (!sons[a.arquivo]?.buffer) throw Error('som que falta: ' + a.nome);
-  montaMistura(c, proj, sons, c.destination); return c.startRendering();
+  montaMistura(c, proj, sons, c.destination, t0); return c.startRendering();
 }
 
 /** A mistura do vídeo: a mesma, levada a -14 LUFS (o volume do YouTube) e com o pico seguro em -1 dB. */
-export async function misturaVideo(proj, sons, seg, taxa = 48000) {
-  const b = await misturaCrua(proj, sons, seg, taxa), canais = [b.getChannelData(0), b.getChannelData(1)], l = lufs(canais, taxa);
+export async function misturaVideo(proj, sons, seg, taxa = 48000, t0 = 0, nivelar = true) {
+  const b = await misturaCrua(proj, sons, seg, taxa, t0); if (!nivelar) { limitar([b.getChannelData(0), b.getChannelData(1)], taxa, TETO); return b; } const canais = [b.getChannelData(0), b.getChannelData(1)], l = lufs(canais, taxa);
   if (Number.isFinite(l)) { const g = dbLin(META_VIDEO - l); for (const c of canais) for (let i = 0; i < c.length; i++) c[i] *= g; limitar(canais, taxa, TETO); }
   return b;
 }
