@@ -17,6 +17,7 @@ import * as Som from '../nucleo/som.js';
 import { ic, btIc, poeIcones, iconeApp, ESTRELAS } from './icones.js';
 import * as Midia from './midia.js';
 import { menu } from './menu.js';
+import { Nuvem } from './nuvem.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, at = {}, ...f) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...f.filter(x => x != null)); return e; };
@@ -98,15 +99,42 @@ const inicial = n => el('i', { className: 'av', textContent: (n || '?').trim()[0
 function moverPara(id, pasta) { const o = Pastas.ler(); if (pasta) o.de[id] = pasta; else delete o.de[id]; Pastas.gravar(o); pintaLista(); }
 function novaPasta(depois) { const i = el('input', { className: 'campo', placeholder: 'Ex.: Episódio 5', maxLength: 60, ariaLabel: 'Nome da pasta' }); janela('Nova pasta', [i], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Criar', onclick: () => { const o = Pastas.ler(), id = 'pa' + Date.now().toString(36); o.pastas.push({ id, nome: i.value.trim() || 'Pasta nova' }); Pastas.gravar(o); fecha(); depois ? depois(id) : pintaLista(); } })]); setTimeout(() => i.focus(), 50); }
 function renomeia(titulo, atual, f) { const i = el('input', { className: 'campo', value: atual, maxLength: 120, ariaLabel: titulo }); const ok = tenta(async () => { await f(i.value.trim() || atual); fecha(); }); i.onkeydown = e => { if (e.key === 'Enter') ok(); }; janela(titulo, [i], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Salvar', onclick: ok })]); setTimeout(() => { i.focus(); i.select(); }, 50); }
-const apagaProjeto = r => janela('Apagar este projeto?', [el('p', { textContent: `"${r.p.nome}" só existe neste computador e não volta.` })], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt perigo', textContent: 'Apagar', onclick: tenta(async () => { if (S?.p.id === r.p.id) S = null; await Guarda.apagar(r.p.id); fecha(); pintaLista(); }) })]);
+const apagaProjeto = r => janela('Apagar este projeto?', [el('p', { textContent: Nuvem.esta('aurora', r.p.id) ? `"${r.p.nome}" sai deste computador, mas continua na nuvem.` : `"${r.p.nome}" só existe neste computador e não volta.` })], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt perigo', textContent: 'Apagar', onclick: tenta(async () => { if (S?.p.id === r.p.id) S = null; await Guarda.apagar(r.p.id); fecha(); pintaLista(); }) })]);
 function menuProjeto(e, r) {
   const o = Pastas.ler();
   menu(e, [{ t: 'Abrir', ic: 'abrir', f: tenta(() => abrir(r.p.id)) }, { t: 'Renomear', ic: 'lapis', f: () => renomeia('Renomear projeto', r.p.nome, async n => { n = await nomeUnico(n, r.p.id); await Guarda.salvar({ ...r.p, nome: n }, { mini: r.mini }); if (S?.p.id === r.p.id) S.faz('renomear', { nome: n }); pintaLista(); }) },
     { t: 'Duplicar', ic: 'copiar', f: tenta(async () => { await salvaJa(); const n = { ...structuredClone(r.p), id: 'p' + Math.random().toString(36).slice(2, 9), nome: await nomeUnico(r.p.nome), criadoEm: Date.now(), mudadoEm: Date.now(), criadoPor: AUTOR, mudadoPor: AUTOR }; await Guarda.salvar(n, { mini: r.mini }); if (o.de[r.p.id]) moverPara(n.id, o.de[r.p.id]); else pintaLista(); aviso('Projeto duplicado.'); }) }, '-',
     ...o.pastas.filter(x => x.id !== o.de[r.p.id]).map(x => ({ t: 'Mover para ' + x.nome, ic: 'pastaF', f: () => moverPara(r.p.id, x.id) })),
     o.de[r.p.id] ? { t: 'Tirar da pasta', ic: 'pastaF', f: () => moverPara(r.p.id, '') } : null, { t: 'Mover para pasta nova…', ic: 'pasta', f: () => novaPasta(id => moverPara(r.p.id, id)) }, '-',
+    Nuvem.esta('aurora', r.p.id) ? { t: 'Tirar da nuvem', ic: 'nuvem', f: () => tiraDaNuvem(r) } : { t: 'Salvar na nuvem', ic: 'nuvem', f: () => sobeProjeto(r) }, '-',
     { t: 'Apagar', ic: 'lixo', perigo: true, f: () => apagaProjeto(r) }]);
 }
+// ---------- NUVEM (mesma do Animador): o botão de nuvem manda; depois, cada salvar vai sozinho ----------
+const pegaArq = n => Guarda.arquivo(n);
+const erroNuvem = e => { aviso(Nuvem.ehLogin(e) ? 'Entre com a sua conta do Estúdio para usar a nuvem.' : 'Nuvem: ' + (e.message || e), true); };
+async function sobeProjeto(r, forca) {
+  if (S?.p.id === r.p.id) { await salvaJa(true); r = await Guarda.abrir(r.p.id); }
+  aviso('Mandando "' + r.p.nome + '" para a nuvem…');
+  try { await Nuvem.mandaProjeto(r.p, r.mini, pegaArq, { forca, andou: m => aviso(m) }); aviso('"' + r.p.nome + '" está na nuvem. Daqui para frente, cada salvar vai sozinho.'); if (S?.p.id === r.p.id) poeSalvo('Salvo na nuvem', 'nuvem'); if (aba === 'inicio') pintaLista(); }
+  catch (e) { if (e.tipo === 'conflito') return conflito(r); erroNuvem(e); }
+}
+function conflito(r) { janela('Tem uma versão mais nova na nuvem', [el('p', { textContent: `Alguém salvou "${r.p.nome}" na nuvem depois de você. Escolha qual fica.` })],
+  [el('button', { className: 'bt', textContent: 'Trazer a da nuvem', onclick: tenta(async () => { fecha(); await abreDaNuvem({ id: r.p.id }, true); }) }), el('button', { className: 'bt p', textContent: 'Salvar a minha por cima', onclick: () => { fecha(); sobeProjeto(r, true); } })]); }
+const tiraDaNuvem = r => janela('Tirar da nuvem?', [el('p', { textContent: `"${r.p.nome}" sai da nuvem da equipe e continua neste computador.` })], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }),
+  el('button', { className: 'bt perigo', textContent: 'Tirar da nuvem', onclick: tenta(async () => { fecha(); try { await Nuvem.tira('aurora', r.p.id); aviso('Saiu da nuvem. Ficou neste computador.'); if (S?.p.id === r.p.id) poeSalvo('Salvo neste computador'); pintaLista(); } catch (e) { erroNuvem(e); } }) })]);
+// abrir um projeto da nuvem: se este computador já tem a mesma versão, abre a daqui; senão, traz da nuvem
+async function abreDaNuvem(it, forca) {
+  const local = await Guarda.abrir(it.id);
+  if (!forca && local && Nuvem.esta('aurora', it.id) && (!it.mod || (JSON.parse(localStorage.getItem('aurora-nuvem') || '{}').aurora?.[it.id] || 0) >= it.mod)) return abrir(it.id);
+  aviso('Trazendo da nuvem…'); if (S?.p.id === it.id) { S = null; }
+  try { const { p, mini } = await Nuvem.baixaProjeto(it.id, async n => !!(await Guarda.arquivo(n)), (n, b) => Guarda.porArquivo(n, b)); await Guarda.salvar(p, { mini }); await abrir(p.id); }
+  catch (e) { erroNuvem(e); }
+}
+let listaNuvem = null, subindo = 0;
+// cada salvar de projeto que já está na nuvem também vai para lá (alguns segundos depois, para não mandar a cada mexida)
+function sobeSozinho() { if (!S || !Nuvem.esta('aurora', S.p.id)) return; clearTimeout(subindo); const id = S.p.id;
+  subindo = setTimeout(async () => { const r = await Guarda.abrir(id); if (!r) return; if (S?.p.id === id) poeSalvo('Salvando na nuvem…', 'nuvem');
+    try { await Nuvem.mandaProjeto(r.p, r.mini, pegaArq); if (S?.p.id === id) poeSalvo('Salvo na nuvem', 'nuvem'); } catch (e) { if (S?.p.id === id) poeSalvo('Só neste computador (a nuvem não salvou)'); if (e.tipo === 'conflito') conflito(r); else erroNuvem(e); } }, 4000); }
 // tamanho do projeto: o próprio projeto, a miniatura e os arquivos que ele usa (som, imagem, vídeo); guardado por versão do projeto
 const tamanhos = new Map();
 async function tamanhoDe(r) {
@@ -120,24 +148,42 @@ const CORES_PASTA = ['#8e8e93', '#ff5f57', '#ffbd2e', '#28c840', '#3d8bf0', '#bf
 // avatar: a foto de quem está logado; dos outros, a letra numa cor que sai do nome
 const quemE = n => !n || n === 'Neste computador' || n === 'Sem nome' ? (AUTOR !== 'Neste computador' ? AUTOR : 'Você') : n;
 const avatar = n => { const nome = quemE(n).trim(); if (FOTO && (nome === AUTOR || nome === 'Você')) return el('img', { className: 'av', src: FOTO, alt: '', referrerPolicy: 'no-referrer', title: nome, onerror: e => e.target.replaceWith(el('i', { className: 'av', style: '--h:210', textContent: nome[0]?.toUpperCase() || '?' })) }); let h = 0; for (const c of nome) h = (h * 31 + c.charCodeAt(0)) >>> 0; return el('i', { className: 'av', style: `--h:${h % 360}`, textContent: nome[0]?.toUpperCase() || '?', title: nome }); };
+// ABA NA NUVEM: os projetos da equipe, com a foto e o nome de quem mandou
+async function pintaNuvem(q) {
+  const caixa = $('#lista'); if (!listaNuvem) caixa.replaceChildren(el('div', { className: 'nada grande' }, ic('nuvem', 34), el('b', { textContent: 'Olhando a nuvem…' })));
+  let l; try { l = listaNuvem = (await Nuvem.lista('aurora')).sort((a, b) => (b.mod || 0) - (a.mod || 0)); } catch (e) { if (ondeAt === 'nuvem') caixa.replaceChildren(el('div', { className: 'nada grande' }, ic('nuvem', 34), el('b', { textContent: 'A nuvem não abriu' }), el('span', { textContent: Nuvem.ehLogin(e) ? 'Entre com a sua conta do Estúdio para ver os projetos da equipe.' : e.message }))); return; }
+  if (ondeAt !== 'nuvem') return; $('#onde .nuvem em')?.replaceChildren(String(l.length));
+  if (q) l = l.filter(it => (it.nome || '').toLowerCase().includes(q));
+  if (!l.length) return caixa.replaceChildren(el('div', { className: 'nada grande' }, ic('nuvem', 34), el('b', { textContent: q ? 'Nenhum projeto com esse nome' : 'Nenhum projeto na nuvem ainda' }), el('span', { textContent: q ? 'Tente outra palavra.' : 'Clique na nuvem de um projeto (ou botão direito › Salvar na nuvem) para mandar.' })));
+  const cartao = it => { const th = el('span', { className: 'th' }), quem = el('span', { className: 'quem' }, el('i', { className: 'av', style: '--h:210', textContent: '…' }), el('span', { textContent: '' }));
+    Nuvem.mini(it.id).then(u => { if (u) { th.style.setProperty('--mini', `url(${u})`); th.classList.add('tem'); } });
+    if (it.por) window.EstudioConta?.quem?.(it.por).then(x => { if (!x) return; const nome = x.nome || 'Alguém'; quem.title = 'Mandado por ' + nome; quem.replaceChildren(x.foto ? el('img', { className: 'av', src: x.foto, alt: '', referrerPolicy: 'no-referrer' }) : el('i', { className: 'av', style: '--h:210', textContent: nome[0].toUpperCase() }), el('span', { textContent: nome })); });
+    th.append(quem, el('span', { className: 'onde nuvem', title: 'Na nuvem da equipe' }, ic('nuvem', 13)));
+    const r = { p: { id: it.id, nome: it.nome || 'Sem título' } };
+    return el('div', { className: 'cd', oncontextmenu: e => menu(e, [{ t: 'Abrir', ic: 'abrir', f: () => abreDaNuvem(it) }, '-', { t: 'Tirar da nuvem', ic: 'nuvem', perigo: true, f: () => tiraDaNuvem(r) }]) },
+      el('button', { className: 'abre', onclick: () => abreDaNuvem(it), title: 'Abrir ' + r.p.nome }, th, el('div', { className: 'in' }, el('b', { textContent: r.p.nome }), el('p', { className: 'meta', textContent: it.mod ? quando(it.mod) : '' }), el('em', { className: 'tam', textContent: it.tam ? fmtTam(it.tam) : '' }))),
+      el('button', { className: 'mais', title: 'Mais opções', onclick: e => menu(e, [{ t: 'Abrir', ic: 'abrir', f: () => abreDaNuvem(it) }, '-', { t: 'Tirar da nuvem', ic: 'nuvem', perigo: true, f: () => tiraDaNuvem(r) }]) }, ic('mais3', 16))); };
+  caixa.replaceChildren(el('h2', { className: 'sec' }, 'Na nuvem da equipe', el('span', { className: 'dica', textContent: `· ${l.length} ${l.length === 1 ? 'projeto' : 'projetos'}` })), el('div', { className: 'gr' }, ...l.map(cartao)));
+}
 async function pintaLista() {
   achaRecente();
   await salvaJa(); const q = $('#busca').value.trim().toLowerCase(), ord = $('#ordem').value, o = Pastas.ler();
   if (pastaAt && !o.pastas.some(x => x.id === pastaAt)) pastaAt = '';
   const todos = (await Guarda.projetos()).sort((a, b) => ord === 'nome' ? a.p.nome.localeCompare(b.p.nome, 'pt') : ord === 'criado' ? a.p.criadoEm - b.p.criadoEm : b.p.mudadoEm - a.p.mudadoEm);
-  $('#onde').replaceChildren(...[['local', 'pc', 'Neste computador', todos.length], ['nuvem', 'nuvem', 'Na nuvem', 0]].map(([v, i, t, n]) => el('button', { className: v + (ondeAt === v ? ' on' : ''), onclick: () => { ondeAt = v; pintaLista(); } }, ic(i, 15), t, el('em', { textContent: n }))));
+  $('#onde').replaceChildren(...[['local', 'pc', 'Neste computador', todos.length], ['nuvem', 'nuvem', 'Na nuvem', listaNuvem ? listaNuvem.length : '–']].map(([v, i, t, n]) => el('button', { className: v + (ondeAt === v ? ' on' : ''), onclick: () => { ondeAt = v; pintaLista(); } }, ic(i, 15), t, el('em', { textContent: n }))));
   $('#pastas').hidden = true;
-  if (ondeAt === 'nuvem') { $('#lista').replaceChildren(el('div', { className: 'nada grande' }, ic('nuvem', 34), el('b', { textContent: 'Nenhum projeto na nuvem ainda' }), el('span', { textContent: 'A nuvem do Aurora (com o ao vivo) chega na próxima etapa. Por enquanto, os projetos ficam neste computador.' }))); return pintaPersonagens(); }
+  if (ondeAt === 'nuvem') { pintaNuvem(q); return pintaPersonagens(); }
   const dentro = id => todos.filter(r => o.de[r.p.id] === id), soltos = todos.filter(r => !o.pastas.some(x => x.id === o.de[r.p.id]));
   // CARTÃO no jeito do Animador: miniatura com quem fez (em cima à esquerda) e onde está (à direita); nome; quando · quadros · tamanho do quadro; o peso do projeto no canto
   const cartao = r => { const p = r.p, th = el('span', { className: 'th' }); if (r.mini) { th.style.setProperty('--mini', `url(${r.mini})`); th.classList.add('tem'); }
     const cri = quemE(p.criadoPor || p.mudadoPor), mud = quemE(p.mudadoPor), outro = cri !== mud;
     th.append(el('span', { className: 'quem', title: outro ? `Criado por ${cri} · editado por último por ${mud}` : `Criado por ${cri}` }, ...(outro ? [avatar(cri), avatar(mud)] : [avatar(cri)]), el('span', { textContent: cri })),
-      el('span', { className: 'onde local', title: 'Só neste computador' }, ic('pc', 13)));
+      Nuvem.esta('aurora', p.id) ? el('span', { className: 'onde nuvem', title: 'Na nuvem da equipe (e neste computador)' }, ic('nuvem', 13)) : el('span', { className: 'onde local', title: 'Só neste computador' }, ic('pc', 13)));
     const pv = converter(p), Q = Math.round(duracao(pv) * pv.fps), tam = el('em', { className: 'tam' });
     tamanhoDe(r).then(n => { tam.textContent = fmtTam(n); tam.title = 'Tamanho do projeto com os sons, imagens e vídeos'; });
     return el('div', { className: 'cd', draggable: true, ondragstart: e => { e.dataTransfer.setData('aurora/projeto', p.id); e.dataTransfer.effectAllowed = 'move'; }, oncontextmenu: e => menuProjeto(e, r) },
       el('button', { className: 'abre', onclick: tenta(() => abrir(p.id)), title: 'Abrir ' + p.nome }, th, el('div', { className: 'in' }, el('b', { textContent: p.nome }), el('p', { className: 'meta', title: new Date(p.mudadoEm).toLocaleString('pt-BR') }, `${quando(p.mudadoEm)} · ${Q} quadros · ${p.largura}×${p.altura}`), tam)),
+      Nuvem.esta('aurora', p.id) ? null : el('button', { className: 'sobe', title: 'Salvar na nuvem', ariaLabel: 'Salvar ' + p.nome + ' na nuvem', onclick: e => { e.stopPropagation(); sobeProjeto(r); } }, ic('nuvem', 15)),
       el('button', { className: 'mais', title: 'Mais opções', ariaLabel: 'Mais opções de ' + p.nome, onclick: e => menuProjeto(e, r) }, ic('mais3', 16))); };
   // PASTA: mosaico com até 3 miniaturas, bolinha de cor, nome, quantas animações, ⋮ e quando mudou; arrastar um projeto em cima move
   const menuPasta = (e, x) => menu(e, [{ t: 'Abrir', ic: 'abrir', f: () => { pastaAt = x.id; pintaLista(); } }, { t: 'Renomear', ic: 'lapis', f: () => renomeia('Renomear pasta', x.nome, async v => { const z = Pastas.ler(); z.pastas.find(y => y.id === x.id).nome = v; Pastas.gravar(z); pintaLista(); }) },
@@ -174,7 +220,7 @@ async function comeca(p) {
   for (const a of p.audios) await carregaSom(a.arquivo);
   for (const m of p.midia || []) if (m.tipo !== 'audio') await Midia.carrega(m).catch(e => aviso(e.message, true));
   { const k = 960 / Math.max(p.largura, p.altura); $('#palco').width = Math.round(p.largura * k); $('#palco').height = Math.round(p.altura * k); }
-  S = new Sessao(p, { personagens, sons, autor: AUTOR }); t = 0; sel = null; S.ouvir.add(q => { if (toca && ['mixer', 'mudarAudio', 'audio', 'tirarAudio', 'opcao'].includes(q)) { const v = t; parar(); t = v; tocar(); } agendaSalvar(); if (sel && !item()) sel = null; pintaEditor(); }); $('#proj-nome').value = p.nome; poeSalvo('Salvo neste computador'); ultimaMiniatura = null;
+  S = new Sessao(p, { personagens, sons, autor: AUTOR }); t = 0; sel = null; S.ouvir.add(q => { if (toca && ['mixer', 'mudarAudio', 'audio', 'tirarAudio', 'opcao'].includes(q)) { const v = t; parar(); t = v; tocar(); } agendaSalvar(); if (sel && !item()) sel = null; pintaEditor(); }); $('#proj-nome').value = p.nome; if (Nuvem.esta('aurora', p.id)) poeSalvo('Salvo na nuvem', 'nuvem'); else poeSalvo('Salvo neste computador'); ultimaMiniatura = null;
 }
 const abrir = async id => { await salvaJa(); const r = await Guarda.abrir(id); if (!r) throw Error('projeto não encontrado'); await comeca(r.p); ultimaMiniatura = r.mini || fazMini(); ir('editor'); };
 /** Projeto novo. deitado = Vídeo 16:9; o = { largura, altura, fps, nome, personagem } para o personalizado. */
@@ -219,7 +265,7 @@ function agendaSalvar() { poeSalvo('Salvando…'); clearTimeout(salvar); salvar 
 // miniatura = o quadro onde a agulha está (o que a pessoa está vendo); no começo do projeto, o de 1 s
 function fazMini() { if (!S) return null; const k = 320 / Math.max(S.p.largura, S.p.altura), c = el('canvas', { width: Math.round(S.p.largura * k), height: Math.round(S.p.altura * k) }), d = duracao(S.p);
   quadro(c.getContext('2d'), S.p, personagens, estado(S.p, personagens, t > 0 ? Math.min(t, d) : Math.min(1, d / 3)), Midia.recursos); return ultimaMiniatura = c.toDataURL('image/jpeg', .8); }
-async function salvaJa(forca) { if (!S || !forca && !salvar) return; clearTimeout(salvar); salvar = 0; fazMini(); await Guarda.salvar(S.p, { mini: ultimaMiniatura }); pintaTrilho(); poeSalvo('Salvo neste computador'); }
+async function salvaJa(forca) { if (!S || !forca && !salvar) return; clearTimeout(salvar); salvar = 0; fazMini(); await Guarda.salvar(S.p, { mini: ultimaMiniatura }); pintaTrilho(); if (Nuvem.esta('aurora', S.p.id)) sobeSozinho(); else poeSalvo('Salvo neste computador'); }
 // onde o projeto está: neste computador (laranja, com o computador) ou na nuvem (azul leve, com a nuvem)
 const poeSalvo = (txt, onde = 'local') => { const e = $('#salvo'); e.className = 'salvo ' + onde; e.title = onde === 'local' ? 'Este projeto fica só neste computador' : 'Este projeto fica na nuvem da equipe'; e.replaceChildren(ic(onde === 'local' ? 'pc' : 'nuvem', 13), el('span', { textContent: txt })); };
 

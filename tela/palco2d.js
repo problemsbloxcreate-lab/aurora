@@ -5,20 +5,24 @@
 import { ic } from './icones.js';
 const GRAU = Math.PI / 180, COR = { x: '#ff3352', y: '#8bdc00' };
 
-export async function abrePalco2d({ el, aviso, tenta, Guarda, caixa, x, base, aoSujar }) {
+export async function abrePalco2d({ el, aviso, tenta, Guarda, caixa, x, base, aoSujar, nuvem }) {
   const c = await (await fetch(base + 'cenario.json', { credentials: 'same-origin' })).json(), W = c.w || 1920, H = c.h || 1080;
   const cams = (c.camadas || []).filter(k => k.arq); cams.forEach((k, n) => { k.id = k.id || 'camada' + n; });
   const imgs = new Map(await Promise.all(cams.map(k => new Promise(ok => { const i = new Image(); i.onload = () => ok([k.id, i]); i.onerror = () => ok([k.id, null]); i.src = base + k.arq; }))));
   cams.forEach(k => { k.orig = { cx: k.cx ?? W / 2, cy: k.cy ?? H / 2, s: k.s ?? 1, r: k.r || 0, flip: !!k.flip, oculta: !!k.oculta }; Object.assign(k, k.orig); });
   const chave = 'palco2d:' + x.id; let mudou = false;
-  try { const sal = await Guarda.arquivo(chave); if (sal?.camadas) for (const k of cams) if (sal.camadas[k.id]) Object.assign(k, sal.camadas[k.id]); } catch { }
+  try { let sal = await Guarda.arquivo(chave); try { const n = await nuvem?.baixa(); if (n) { sal = n; await Guarda.porArquivo(chave, n); } } catch { } if (sal?.camadas) for (const k of cams) if (sal.camadas[k.id]) Object.assign(k, sal.camadas[k.id]); } catch { }
   const estado = k => ({ cx: k.cx, cy: k.cy, s: k.s, r: k.r, flip: k.flip, oculta: k.oculta }), poe = (k, e) => Object.assign(k, e);
   const atras = [], frente = [];
   const marca = (l, antes) => { atras.push({ l, antes, depois: l.map(estado) }); if (atras.length > 100) atras.shift(); frente.length = 0; suja(); };
   const desfaz = () => { const a = atras.pop(); if (!a) return; a.l.forEach((k, i) => poe(k, a.antes[i])); frente.push(a); suja(); };
   const refaz = () => { const a = frente.pop(); if (!a) return; a.l.forEach((k, i) => poe(k, a.depois[i])); atras.push(a); suja(); };
   function suja() { mudou = true; aoSujar?.(true); pintaLado(); desenha(); }
-  async function salva() { const o = {}; for (const k of cams) if (JSON.stringify(estado(k)) !== JSON.stringify(k.orig)) o[k.id] = estado(k); await Guarda.porArquivo(chave, { camadas: o, em: Date.now() }); mudou = false; aoSujar?.(false); aviso('Palco salvo neste computador.'); pintaLado(); }
+  // nuvem: se o palco já foi para a nuvem da equipe, cada salvar vai junto; senão, o botão da nuvem manda
+  const erroN = e => aviso(e.tipo === 'conflito' ? 'Alguém salvou este palco na nuvem antes de você. Feche e abra de novo para ver a versão de lá.' : e.tipo === 'login' || e.status === 401 ? 'Entre com a sua conta do Estúdio para usar a nuvem.' : 'Nuvem: ' + e.message, true);
+  async function mandaNuvem(d) { try { await nuvem.manda(d); aviso('Palco salvo na nuvem.'); } catch (e) { erroN(e); } pintaLado(); }
+  async function salva(calado) { const o = {}; for (const k of cams) if (JSON.stringify(estado(k)) !== JSON.stringify(k.orig)) o[k.id] = estado(k); const d = { camadas: o, em: Date.now() }; await Guarda.porArquivo(chave, d); mudou = false; aoSujar?.(false); pintaLado();
+    if (calado) return d; if (nuvem?.esta()) await mandaNuvem(d); else aviso('Palco salvo neste computador.'); return d; }
   async function original() { const antes = cams.map(estado); cams.forEach(k => poe(k, k.orig)); marca(cams, antes); }
   // ---------- tela ----------
   const cv = el('canvas', { className: 'pc-cv', tabIndex: 0 }), info = el('div', { className: 'b3-info' }), status = el('div', { className: 'b3-status' }), lado = el('aside', { className: 'b3-lado' });
@@ -73,7 +77,7 @@ export async function abrePalco2d({ el, aviso, tenta, Guarda, caixa, x, base, ao
     const lista = el('div', { className: 'b3-lista' }, ...[...cams].reverse().map(l => el('div', { className: 'b3-ob' + (l === sel ? ' on' : '') + (l.oculta ? ' esc' : ''), onclick: () => escolhe(l) }, ic(l.trava ? 'cadeado' : 'imagem', 13), el('span', { textContent: l.nome || l.id }),
       el('button', { className: 'b3-olho', title: l.oculta ? 'Mostrar' : 'Esconder (H)', onclick: e => { e.stopPropagation(); const antes = [estado(l)]; l.oculta = !l.oculta; marca([l], antes); } }, ic(l.oculta ? 'olhoF' : 'olho', 13)))));
     lado.replaceChildren(el('div', { className: 'b3-cab' }, el('b', { textContent: 'Camadas' }), el('span', { className: 'fraco', textContent: String(cams.length) })), lista, el('div', { className: 'b3-cab' }, el('b', { textContent: 'Item' })), el('div', { className: 'b3-item' }),
-      el('div', { className: 'b3-pe' }, el('button', { className: 'bt' + (mudou ? ' p' : ''), disabled: !mudou, onclick: tenta(salva) }, ic('salvar', 14), mudou ? 'Salvar (Ctrl+S)' : 'Salvo neste computador'), el('button', { className: 'bt', title: 'Voltar tudo ao original', onclick: tenta(original) }, ic('desfazer', 14))));
+      el('div', { className: 'b3-pe' }, el('button', { className: 'bt' + (mudou ? ' p' : ''), disabled: !mudou, onclick: tenta(salva) }, ic(nuvem?.esta() ? 'nuvem' : 'salvar', 14), mudou ? 'Salvar (Ctrl+S)' : nuvem?.esta() ? 'Salvo na nuvem' : 'Salvo neste computador'), nuvem && !nuvem.esta() ? el('button', { className: 'bt', title: 'Salvar na nuvem', ariaLabel: 'Salvar na nuvem', onclick: tenta(async () => { await mandaNuvem(await salva(true)); }) }, ic('nuvem', 14)) : null, el('button', { className: 'bt', title: 'Voltar tudo ao original', onclick: tenta(original) }, ic('desfazer', 14))));
     pintaItem(); lista.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); }
   // ---------- mouse e teclado ----------
   function arrastaNav(e, tipo) { e.preventDefault(); let ult = [e.clientX, e.clientY]; const b = e.currentTarget; b.setPointerCapture(e.pointerId);

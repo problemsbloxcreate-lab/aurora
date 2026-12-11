@@ -9,7 +9,7 @@ import { ic } from './icones.js';
 const GRAU = Math.PI / 180, COR = { x: '#ff3352', y: '#8bdc00', z: '#2890ff' }, LARANJA = '#ffa033';
 const NOMES_VISTA = { frente: 'Frente', tras: 'Trás', direita: 'Direita', esquerda: 'Esquerda', cima: 'Cima', baixo: 'Baixo' };
 
-export async function abrePalco3d({ el, aviso, tenta, Guarda, caixa, x, url, carrega, aoSujar }) {
+export async function abrePalco3d({ el, aviso, tenta, Guarda, caixa, x, url, carrega, aoSujar, nuvem }) {
   const { three: T, gl } = await carrega(), pr = caixa.querySelector('progress');
   const g = await new Promise((ok, erro) => gl.load(url, ok, e => { if (e.total && pr) { pr.max = 1; pr.value = e.loaded / e.total; } }, erro));
   // ---------- a cena: luzes do Blender na escala do three, "só emissão" desenhado sem luz ----------
@@ -28,7 +28,7 @@ export async function abrePalco3d({ el, aviso, tenta, Guarda, caixa, x, url, car
   const objs = raizObj.children.filter(o => o.isObject3D && !o.isLight && !o.isCamera), nomeDe = new Map();
   objs.forEach((o, i) => { const n = (o.name || 'Objeto').replace(/_/g, ' '); nomeDe.set(o, n); o.userData.orig = { p: o.position.toArray(), q: o.quaternion.toArray(), s: o.scale.toArray(), v: o.visible }; o.userData.id = o.name || 'obj' + i; });
   const chave = 'palco3d:' + x.id; let mudou = false;
-  try { const sal = await Guarda.arquivo(chave); if (sal?.objs) for (const o of objs) { const m = sal.objs[o.userData.id]; if (!m) continue; o.position.fromArray(m.p); o.quaternion.fromArray(m.q); o.scale.fromArray(m.s); o.visible = m.v; o.userData.apagado = !!m.apagado; if (m.apagado) o.visible = false; } } catch { }
+  try { let sal = await Guarda.arquivo(chave); try { const n = await nuvem?.baixa(); if (n) { sal = n; await Guarda.porArquivo(chave, n); } } catch { } if (sal?.objs) for (const o of objs) { const m = sal.objs[o.userData.id]; if (!m) continue; o.position.fromArray(m.p); o.quaternion.fromArray(m.q); o.scale.fromArray(m.s); o.visible = m.v; o.userData.apagado = !!m.apagado; if (m.apagado) o.visible = false; } } catch { }
   const estado = o => ({ p: o.position.toArray(), q: o.quaternion.toArray(), s: o.scale.toArray(), v: o.visible, apagado: !!o.userData.apagado });
   const poe = (o, e) => { o.position.fromArray(e.p); o.quaternion.fromArray(e.q); o.scale.fromArray(e.s); o.visible = e.v; o.userData.apagado = e.apagado; };
   // ---------- desfazer ----------
@@ -37,8 +37,12 @@ export async function abrePalco3d({ el, aviso, tenta, Guarda, caixa, x, url, car
   const desfaz = () => { const a = atras.pop(); if (!a) return; a.lista.forEach((o, i) => poe(o, a.antes[i])); frente.push(a); suja(); };
   const refaz = () => { const a = frente.pop(); if (!a) return; a.lista.forEach((o, i) => poe(o, a.depois[i])); atras.push(a); suja(); };
   function suja() { mudou = true; aoSujar?.(true); pintaLado(); pede(); }
-  async function salva() { const objsS = {}; for (const o of objs) { const e = estado(o), or = o.userData.orig; if (JSON.stringify([e.p, e.q, e.s, e.v]) !== JSON.stringify([or.p, or.q, or.s, or.v]) || e.apagado) objsS[o.userData.id] = e; }
-    await Guarda.porArquivo(chave, { objs: objsS, em: Date.now() }); mudou = false; aoSujar?.(false); aviso('Palco salvo neste computador.'); pintaLado(); }
+  // nuvem: se o palco já foi para a nuvem da equipe, cada salvar vai junto; senão, o botão da nuvem manda
+  const erroN = e => aviso(e.tipo === 'conflito' ? 'Alguém salvou este palco na nuvem antes de você. Feche e abra de novo para ver a versão de lá.' : e.tipo === 'login' || e.status === 401 ? 'Entre com a sua conta do Estúdio para usar a nuvem.' : 'Nuvem: ' + e.message, true);
+  async function mandaNuvem(d) { try { await nuvem.manda(d); aviso('Palco salvo na nuvem.'); } catch (e) { erroN(e); } pintaLado(); }
+  async function salva(calado) { const objsS = {}; for (const o of objs) { const e = estado(o), or = o.userData.orig; if (JSON.stringify([e.p, e.q, e.s, e.v]) !== JSON.stringify([or.p, or.q, or.s, or.v]) || e.apagado) objsS[o.userData.id] = e; }
+    const d = { objs: objsS, em: Date.now() }; await Guarda.porArquivo(chave, d); mudou = false; aoSujar?.(false); pintaLado();
+    if (calado) return d; if (nuvem?.esta()) await mandaNuvem(d); else aviso('Palco salvo neste computador.'); return d; }
   async function original() { const antes = objs.map(estado); for (const o of objs) { poe(o, { ...o.userData.orig, apagado: false }); } marca(objs, antes); }
   // ---------- a tela: palco, gizmo, botões de navegar, caixa de ferramentas, painel N e barra de status ----------
   const r = new T.WebGLRenderer({ antialias: true }); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
@@ -127,7 +131,7 @@ export async function abrePalco3d({ el, aviso, tenta, Guarda, caixa, x, url, car
       ic('cubo', 13), el('span', { textContent: nomeDe.get(o) }), el('button', { className: 'b3-olho', title: o.visible ? 'Esconder (H)' : 'Mostrar', onclick: e => { e.stopPropagation(); const antes = [estado(o)]; o.visible = !o.visible; marca([o], antes); } }, ic(o.visible ? 'olho' : 'olhoF', 13)))));
     lado.replaceChildren(el('div', { className: 'b3-cab' }, el('b', { textContent: 'Objetos' }), el('span', { className: 'fraco', textContent: String(objs.filter(o => !o.userData.apagado).length) })), lista,
       el('div', { className: 'b3-cab' }, el('b', { textContent: 'Item' })), el('div', { className: 'b3-item' }),
-      el('div', { className: 'b3-pe' }, el('button', { className: 'bt' + (mudou ? ' p' : ''), disabled: !mudou, onclick: tenta(salva) }, ic('salvar', 14), mudou ? 'Salvar (Ctrl+S)' : 'Salvo neste computador'), el('button', { className: 'bt', title: 'Voltar tudo ao original', onclick: tenta(original) }, ic('desfazer', 14))));
+      el('div', { className: 'b3-pe' }, el('button', { className: 'bt' + (mudou ? ' p' : ''), disabled: !mudou, onclick: tenta(salva) }, ic(nuvem?.esta() ? 'nuvem' : 'salvar', 14), mudou ? 'Salvar (Ctrl+S)' : nuvem?.esta() ? 'Salvo na nuvem' : 'Salvo neste computador'), nuvem && !nuvem.esta() ? el('button', { className: 'bt', title: 'Salvar na nuvem', ariaLabel: 'Salvar na nuvem', onclick: tenta(async () => { await mandaNuvem(await salva(true)); }) }, ic('nuvem', 14)) : null, el('button', { className: 'bt', title: 'Voltar tudo ao original', onclick: tenta(original) }, ic('desfazer', 14))));
     pintaItem(); lista.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   }
   // ---------- mouse ----------
