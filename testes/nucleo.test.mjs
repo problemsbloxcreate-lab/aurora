@@ -54,7 +54,7 @@ test('todas as imagens e peças das poses existem', () => {
 });
 test('o nome do programa só existe em nomes.js', () => {
   const R = new URL('../', import.meta.url), l = ['index.html', ...fs.readdirSync(new URL('tela/', R)).map(x => 'tela/' + x), ...fs.readdirSync(new URL('nucleo/', R)).map(x => 'nucleo/' + x)];
-  for (const f of l) if (fs.existsSync(new URL(f, R))) assert.ok(!fs.readFileSync(new URL(f, R), 'utf8').includes('Programa novo'), f);
+  for (const f of l) if (fs.existsSync(new URL(f, R)) && fs.statSync(new URL(f, R)).isFile()) assert.ok(!fs.readFileSync(new URL(f, R), 'utf8').includes('Programa novo'), f);
 });
 
 test('dentes nunca ficam mais de 3 quadros seguidos e pose alegre não entra sozinha', () => {

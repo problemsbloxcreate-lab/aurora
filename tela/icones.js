@@ -81,6 +81,15 @@ const P = {
   cadeadoAb: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
   desenho: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
 };
+/** Ícone de programa no desenho novo do Estúdio (como o An e o Au do menu): quadrado de cantos 22%, degradê na diagonal, sem borda,
+ * letras grossas ou um desenho (svg de 64×64) no meio. */
+export function iconeApp({ letras = '', desenho = '', fg, bg, bg2 }) {
+  const id = 'apg' + Math.random().toString(36).slice(2, 8), fs = (letras.length >= 3 ? 23 : 29) * 1.1;
+  return `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs>`
+    + `<rect width="64" height="64" rx="14.08" fill="url(#${id})"/>` + (desenho ? `<g fill="${fg}">${desenho}</g>` : `<text x="32" y="${(32 + fs * .35).toFixed(2)}" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-weight="800" font-size="${fs.toFixed(2)}" letter-spacing="-0.5" fill="${fg}">${letras}</text>`) + '</svg>';
+}
+// duas estrelinhas de 4 pontas (Efeitos)
+export const ESTRELAS = '<path d="M27 12c1.6 8.6 5.4 12.4 14 14-8.6 1.6-12.4 5.4-14 14-1.6-8.6-5.4-12.4-14-14 8.6-1.6 12.4-5.4 14-14z"/><path d="M44 34c1 5.2 3.3 7.5 8.5 8.5-5.2 1-7.5 3.3-8.5 8.5-1-5.2-3.3-7.5-8.5-8.5 5.2-1 7.5-3.3 8.5-8.5z"/>';
 export function ic(nome, tam = 18) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', tam); s.setAttribute('height', tam); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'i');

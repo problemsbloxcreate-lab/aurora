@@ -65,7 +65,7 @@ export function ligarCenarios({ $, el, aviso, tenta, janela, fecha }) {
     { t: 'Ligar junto com o Windows', ic: d.comWindows ? 'check' : null, off: !d.podeIniciar, f: tenta(async () => { await pede('comWindows', { ligar: !d.comWindows }); aviso(d.comWindows ? 'A ponte não liga mais sozinha.' : 'A ponte vai ligar junto com o Windows.'); }) },
     { t: 'Copiar o comando de atualizar', ic: 'copiar', f: tenta(copiaComando) }, '-', { t: 'Desligar a ponte', ic: 'sair', perigo: true, f: tenta(() => pede('desligar')) }]); } }, ic('ajustes', 15), 'Ponte');
   function pinta() {
-    const raiz = $('#s-cenarios');
+    api.aoMudar(); const raiz = $('#cen-ponte'); if (!raiz) return; // a parte da ponte mora dentro dos Palcos (tela/palcos.js)
     if (!ligada) { imgDe = ''; if (ligada === false) return guia(raiz); raiz.replaceChildren(el('div', { className: 'vem' }, el('b', { textContent: 'Procurando a ponte do Blender…' }))); return; }
     if (!d.blenders.length) { imgDe = ''; return semBlender(raiz); }
     if (!$('#cen-img')) raiz.replaceChildren(el('aside', { className: 'pn', id: 'cen-l', style: 'width:220px' }), el('div', { className: 'cp' }, el('div', { className: 'bar', id: 'cen-b' }), el('div', { className: 'pal' }, el('img', { id: 'cen-img', alt: 'Última imagem do cenário', hidden: true }), el('div', { className: 'vem', id: 'cen-vazio' }, el('b', { textContent: 'Nenhum cenário ainda' }), el('span', { textContent: 'Traga um arquivo do Blender (.blend) ou crie um cubo de teste.' })))), el('aside', { className: 'pn d', id: 'cen-d', style: 'width:290px' }));
@@ -116,5 +116,7 @@ export function ligarCenarios({ $, el, aviso, tenta, janela, fecha }) {
     // Quando a ponte cai ou ainda não ligou, o Chrome FECHA o EventSource de vez (não religa sozinho): tenta de novo a cada 2 s
     fonte.onerror = () => { if (ligada !== false) { ligada = false; pinta(); } if (fonte?.readyState === 2) { fonte = null; clearTimeout(religa); religa = setTimeout(() => { if (!fonte) abre(); }, 2000); } };
   }
-  return { abre };
+  const api = { abre, pinta, guia, frase, aoMudar: () => {}, get ligada() { return ligada; }, get dados() { return d; }, escolhe(id) { quer = id; },
+    mini: async c => c.mini ? imagem(`/mini/${c.id}?${c.infoEm}`) : c.render?.ultimo != null ? imagem(`/quadro/${c.render.id}/${c.render.ultimo}`) : '' };
+  return api;
 }

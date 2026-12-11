@@ -361,3 +361,18 @@ dialog{position:relative}
 .cd .th.tem::after{content:'';position:absolute;inset:0;background:var(--mini) center/contain no-repeat}
 .cd .th .quem,.cd .th .onde{z-index:2}
 .bus-c .i{top:50%;transform:translateY(-50%);display:grid;line-height:0}.bus-c .i svg{display:block}.bus{padding-top:0;padding-bottom:0;line-height:32px}
+/* ícones de programa no desenho novo do Estúdio (Ca, Pa, as estrelas de Efeitos) */
+.tr-ic.app{background:none;border-radius:8px}.tr-ic.app svg{width:36px;height:36px;display:block}
+.tr.on .tr-ic.app{box-shadow:0 0 0 2px var(--f2),0 0 0 4px var(--ac)}
+/* PALCOS */
+#s-cenarios{overflow:hidden}.pc{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.pc-topo:empty{display:none}.pc-topo{padding:12px 16px 0}
+.pc-aviso{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-radius:12px;background:rgba(255,159,10,.14);border:1px solid rgba(255,159,10,.35);color:var(--t);font-size:13px}.pc-aviso>.i{color:#ff9f0a;flex:none}.pc-aviso span{flex:1}.pc-aviso .bt{flex:none}
+.pc-corpo{flex:1;display:flex;flex-direction:column;min-height:0}
+.pc-lista{flex:1;overflow:auto;padding:16px 24px 32px}.pc-lista .lb-topo{margin-bottom:6px}
+.cd .th .pc-tipo,.pc-bar .pc-tipo{position:absolute;right:8px;bottom:8px;z-index:2;font:700 10px/18px system-ui,sans-serif;font-style:normal;padding:0 6px;border-radius:5px;background:rgba(0,0,0,.66);color:#fff}
+.pc-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--l)}.pc-bar .bt .i{transform:rotate(180deg)}.pc-bar b{font-size:14px}.pc-bar .pc-tipo{position:static}.pc-bar .fraco{font-size:12px}
+.pc-palco{flex:1;position:relative;min-height:0;background:#0c0c0e;display:grid}.pc-cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;outline:0}.pc-cv:active{cursor:grabbing}.pc-carrega{margin:auto}.pc-carrega progress{width:220px;accent-color:var(--ac)}
+.pc-ponte{flex:1;display:flex;min-height:0;overflow:auto}
+dialog.ponte{width:min(640px,94vw);padding:8px 20px}dialog.ponte .pg{padding:16px 0;width:100%}
+.cd .th em.pc-tipo{left:8px;right:auto;width:auto;bottom:8px}

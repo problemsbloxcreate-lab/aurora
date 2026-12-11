@@ -9,11 +9,12 @@ import { montar as montarImportado } from './importar.js';
 import { Guarda, nomePeloConteudo } from './guarda.js';
 import { exportar, exportarSom, exportarSrt } from './exportar.js';
 import { ligarCenarios } from './cenarios.js';
+import { ligarPalcos } from './palcos.js';
 import { transcrever } from './transcrever.js';
 import { ligarPlayer } from './player.js';
 import { montaMistura, misturaCrua } from './mistura.js';
 import * as Som from '../nucleo/som.js';
-import { ic, btIc, poeIcones, BLENDER } from './icones.js';
+import { ic, btIc, poeIcones, iconeApp, ESTRELAS } from './icones.js';
 import * as Midia from './midia.js';
 import { menu } from './menu.js';
 
@@ -45,21 +46,20 @@ const vozA = () => S?.p.audios.find(a => a.faixa === 'voz');
 const fmtNum = v => v.toFixed(1).replace('.', ',').replace('-', '−'), fmtDb = v => (v > 0 ? '+' : '') + fmtNum(v) + ' dB';
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 
-const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha });
+const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha }), Palcos = ligarPalcos({ $, el, ic, aviso, tenta, janela, fecha, Cen });
 
 // ---------- coluna dos programas ----------
 // cores do Estúdio (estudio-icones.js): fundo escuro, borda fina e letras na cor; Ca e Ef pela regra de ícone novo (a cor sai do nome)
-const sigla = (t, fg, bg) => el('span', { className: 'tr-ic ep', style: `--fg:${fg};--bg:${bg}`, textContent: t });
 let recente = null; // o último projeto mexido: o Editor da coluna mostra a miniatura dele mesmo sem projeto aberto
 const achaRecente = async () => { recente = (await Guarda.projetos()).sort((a, b) => b.p.mudadoEm - a.p.mudadoEm)[0] || null; pintaTrilho(); };
 
 function pintaTrilho() {
   const item = (v, icone, nome, dica = nome, f) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), ...(f ? { onclick: f } : { 'data-ir': v }), title: dica, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
-  const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })), bl = el('span', { className: 'tr-ic bl' }); bl.innerHTML = BLENDER;
+  const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })); const app = o => { const s = el('span', { className: 'tr-ic app' }); s.innerHTML = iconeApp(o); return s; };
   const mini = S ? ultimaMiniatura : null, ed = mini ? el('span', { className: 'tr-ic ed', style: `background-image:url("${mini}")` }) : el('span', { className: 'tr-ic ed sem' }, ic('editor', 18));
   const dicaEd = S ? `${NOMES.editor} · ${S.p.nome}` : 'Nova animação';
-  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', sigla('Ca', '#ff6b6b', '#3a0d12'), NOMES.poses),
-    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', '#ffd60a', '#3a2f00'), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
+  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', app({ letras: 'Ca', fg: '#ffb3b3', bg: '#330a0a', bg2: '#c41e1e' }), NOMES.poses),
+    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', app({ letras: 'Pa', fg: '#b3ffd9', bg: '#06291a', bg2: '#0a9c5a' }), NOMES.cenarios), item('efeitos', app({ desenho: ESTRELAS, fg: '#fff2a8', bg: '#332700', bg2: '#c49a00' }), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
 }
 // painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
 function painelD(titulo, ...corpo) {
@@ -78,11 +78,11 @@ function atalhos() {
 // ---------- abas ----------
 function ir(v) {
   if (['editor'].includes(v) && !S) { aviso('Abra ou crie um projeto primeiro.'); v = 'inicio'; }
-  sairNovo?.(); if (v !== 'editor') parar();
+  sairNovo?.(); if (aba === 'cenarios' && v !== 'cenarios') Palcos.sai(); if (v !== 'editor') parar();
   if (aba === 'editor' && v !== 'editor' && S) { clearTimeout(salvar); salvar = 0; fazMini(); Guarda.salvar(S.p, { mini: ultimaMiniatura }); }
   aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); pintaTrilho();
   $('#proj').hidden = v === 'inicio' || !S; $('#exportar').hidden = v !== 'editor';
-  if (v === 'inicio') pintaLista(); if (v === 'poses') pintaPoses(); if (v === 'cenarios') Cen.abre(); if (v === 'editor') Guarda.personagens().then(l => { listaPers = l.map(r => [r.id, r.nome]); pintaEditor(); });
+  if (v === 'inicio') pintaLista(); if (v === 'poses') pintaPoses(); if (v === 'cenarios') Palcos.abre(); if (v === 'editor') Guarda.personagens().then(l => { listaPers = l.map(r => [r.id, r.nome]); pintaEditor(); });
   if (v === 'editor' && S) tenta(async () => { for (const a of S.p.audios) await carregaSom(a.arquivo); })();
 }
 
