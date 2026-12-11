@@ -347,3 +347,6 @@ dialog.exportar{width:min(620px,94vw)}.ex-sec{display:grid;gap:8px;margin-bottom
 #exportar .i:last-child{margin-left:2px;opacity:.8}
 .ex-grade .cr-c:first-child{grid-column:auto}
 [data-tema=claro] #proj #proj-nome{background:#e9e9ee}
+/* abas da lista: Neste computador em laranja, Na nuvem em azul leve */
+#onde button.local.on{background:var(--locals);color:var(--local)}#onde button.local.on em{background:var(--locals);color:var(--local)}
+#onde button.nuvem.on{background:var(--nuvems);color:var(--nuvem)}#onde button.nuvem.on em{background:var(--nuvems);color:var(--nuvem)}

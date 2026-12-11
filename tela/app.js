@@ -19,9 +19,10 @@ import { menu } from './menu.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, at = {}, ...f) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...f.filter(x => x != null)); return e; };
+let FOTO = ''; // foto da conta de quem está logado
 let AUTOR = 'Neste computador'; // com o login do Estúdio vira o nome da pessoa (quem mexeu por último)
 let ADM = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
-const usaPerfil = p => { if (!p) return; if (p.nome) { AUTOR = p.nome; if (S) S.ctx.autor = AUTOR; } ADM = !!p.adm; if (aba === 'poses') pintaPoses(); };
+const usaPerfil = p => { if (!p) return; if (p.foto) FOTO = p.foto; if (p.nome) { AUTOR = p.nome; if (S) S.ctx.autor = AUTOR; } if (aba === 'inicio' && (p.foto || p.nome)) pintaLista(); ADM = !!p.adm; if (aba === 'poses') pintaPoses(); };
 document.addEventListener('estudio-perfil', e => usaPerfil(e.detail));
 { let n = 0; const pega = () => window.EstudioConta?.perfil ? window.EstudioConta.perfil().then(usaPerfil, () => {}) : ++n < 40 && setTimeout(pega, 250); setTimeout(pega, 0); }
 const VOZ_COR = '#358a5a';
@@ -58,7 +59,7 @@ function pintaTrilho() {
   const mini = S ? ultimaMiniatura : null, ed = mini ? el('span', { className: 'tr-ic ed', style: `background-image:url("${mini}")` }) : el('span', { className: 'tr-ic ed sem' }, ic('editor', 18));
   const dicaEd = S ? `${NOMES.editor} · ${S.p.nome}` : 'Nova animação';
   $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', sigla('Ca', '#ff6b6b', '#3a0d12'), NOMES.poses),
-    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', '#8fd8ff', '#072a3f'), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
+    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', bl, NOMES.cenarios), item('efeitos', sigla('Ef', '#ffd60a', '#3a2f00'), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
 }
 // painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
 function painelD(titulo, ...corpo) {
@@ -116,8 +117,8 @@ async function tamanhoDe(r) {
 const fmtTam = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' GB' : n >= 1e6 ? (n / 1e6 >= 10 ? Math.round(n / 1e6) : (n / 1e6).toFixed(1).replace('.', ',')) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
 const CORES_PASTA = ['#8e8e93', '#ff5f57', '#ffbd2e', '#28c840', '#3d8bf0', '#bf5af2'];
 // avatar: a foto de quem está logado; dos outros, a letra numa cor que sai do nome
-let FOTO = ''; document.addEventListener('estudio-perfil', e => { FOTO = e.detail?.foto || e.detail?.fotoUrl || ''; });
-const avatar = n => { const nome = (n || '?').trim(); if (FOTO && nome === AUTOR) return el('img', { className: 'av', src: FOTO, alt: '', referrerPolicy: 'no-referrer' }); let h = 0; for (const c of nome) h = (h * 31 + c.charCodeAt(0)) >>> 0; return el('i', { className: 'av', style: `--h:${h % 360}`, textContent: nome[0]?.toUpperCase() || '?', title: nome }); };
+const quemE = n => !n || n === 'Neste computador' || n === 'Sem nome' ? (AUTOR !== 'Neste computador' ? AUTOR : 'Você') : n;
+const avatar = n => { const nome = quemE(n).trim(); if (FOTO && (nome === AUTOR || nome === 'Você')) return el('img', { className: 'av', src: FOTO, alt: '', referrerPolicy: 'no-referrer', title: nome, onerror: e => e.target.replaceWith(el('i', { className: 'av', style: '--h:210', textContent: nome[0]?.toUpperCase() || '?' })) }); let h = 0; for (const c of nome) h = (h * 31 + c.charCodeAt(0)) >>> 0; return el('i', { className: 'av', style: `--h:${h % 360}`, textContent: nome[0]?.toUpperCase() || '?', title: nome }); };
 async function pintaLista() {
   achaRecente();
   await salvaJa(); const q = $('#busca').value.trim().toLowerCase(), ord = $('#ordem').value, o = Pastas.ler();
@@ -129,8 +130,8 @@ async function pintaLista() {
   const dentro = id => todos.filter(r => o.de[r.p.id] === id), soltos = todos.filter(r => !o.pastas.some(x => x.id === o.de[r.p.id]));
   // CARTÃO no jeito do Animador: miniatura com quem fez (em cima à esquerda) e onde está (à direita); nome; quando · quadros · tamanho do quadro; o peso do projeto no canto
   const cartao = r => { const p = r.p, th = el('span', { className: 'th' }); if (r.mini) th.style.backgroundImage = `url(${r.mini})`;
-    const outro = p.criadoPor && p.mudadoPor && p.criadoPor !== p.mudadoPor;
-    th.append(el('span', { className: 'quem', title: outro ? `Criado por ${p.criadoPor} · editado por último por ${p.mudadoPor}` : `Criado por ${p.criadoPor || p.mudadoPor}` }, ...(outro ? [avatar(p.criadoPor), avatar(p.mudadoPor)] : [avatar(p.criadoPor || p.mudadoPor)]), el('span', { textContent: outro ? `${p.criadoPor} · editado por ${p.mudadoPor}` : p.criadoPor || p.mudadoPor })),
+    const cri = quemE(p.criadoPor || p.mudadoPor), mud = quemE(p.mudadoPor), outro = cri !== mud;
+    th.append(el('span', { className: 'quem', title: outro ? `Criado por ${cri} · editado por último por ${mud}` : `Criado por ${cri}` }, ...(outro ? [avatar(cri), avatar(mud)] : [avatar(cri)]), el('span', { textContent: cri })),
       el('span', { className: 'onde local', title: 'Só neste computador' }, ic('pc', 13)));
     const pv = converter(p), Q = Math.round(duracao(pv) * pv.fps), tam = el('em', { className: 'tam' });
     tamanhoDe(r).then(n => { tam.textContent = fmtTam(n); tam.title = 'Tamanho do projeto com os sons, imagens e vídeos'; });
