@@ -57,11 +57,11 @@ const achaRecente = async () => { recente = (await Guarda.projetos()).sort((a, b
 const CORES_APP = { ca: { letras: 'Ca', fg: '#ffb3b3', bg: '#330a0a', bg2: '#c41e1e' }, pa: { letras: 'Pa', fg: '#b3ffd9', bg: '#06291a', bg2: '#0a9c5a' }, ef: { desenho: ESTRELAS, fg: '#fff2a8', bg: '#332700', bg2: '#c49a00' } };
 function pintaTrilho() {
   const item = (v, icone, nome, dica = nome, f) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), ...(f ? { onclick: f } : { 'data-ir': v }), title: dica, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
-  const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })); const app = o => { const s = el('span', { className: 'tr-ic app' }); s.innerHTML = iconeApp(o); return s; };
+  const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })); const app = (o, selo, cl = '') => { const s = el('span', { className: 'tr-ic app' }); s.innerHTML = iconeApp(o); return selo ? el('span', { className: 'tr-au' }, s, el('i', { className: 'selo ' + cl, textContent: selo })) : s; };
   const mini = S ? ultimaMiniatura : null, ed = mini ? el('span', { className: 'tr-ic ed', style: `background-image:url("${mini}")` }) : el('span', { className: 'tr-ic ed sem' }, ic('editor', 18));
   const dicaEd = S ? `${NOMES.editor} · ${S.p.nome}` : 'Nova animação';
-  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', app(CORES_APP.ca), NOMES.poses),
-    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', app(CORES_APP.pa), NOMES.cenarios), item('efeitos', app(CORES_APP.ef), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
+  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', app(CORES_APP.ca, 'BETA'), NOMES.poses),
+    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', app(CORES_APP.pa, 'BETA'), NOMES.cenarios), item('efeitos', app(CORES_APP.ef, 'EM BREVE', 'breve'), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
 }
 // painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
 function painelD(titulo, ...corpo) {
@@ -91,7 +91,7 @@ function ir(v) {
 // ---------- projetos ----------
 // pastas de projetos: só neste navegador { pastas: [{ id, nome }], de: { idDoProjeto: idDaPasta } }
 const Pastas = { ler() { try { return { pastas: [], de: {}, ...JSON.parse(localStorage.getItem('aurora-pastas') || '{}') }; } catch { return { pastas: [], de: {} }; } }, gravar(o) { localStorage.setItem('aurora-pastas', JSON.stringify(o)); } };
-let pastaAt = '', ondeAt = 'local';
+let pastaAt = '', ondeAt = 'nuvem'; // ao abrir, o Aurora mostra Na nuvem (pedido da dona, 11/12/2026)
 async function nomeUnico(base, menos) { base = String(base ?? '').trim().slice(0, 120) || 'Sem título'; const usados = new Set((await Guarda.projetos()).filter(r => r.p.id !== menos).map(r => r.p.nome.toLowerCase())); if (!usados.has(base.toLowerCase())) return base;
   const raiz = base.replace(/\s*\(\d+\)$/, ''); for (let n = 1; ; n++) { const v = `${raiz} (${n})`; if (!usados.has(v.toLowerCase())) return v; } }
 const quando = d => { const m = (Date.now() - d) / 6e4, dt = new Date(d), hh = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); if (m < 1) return 'agora'; if (m < 60) return `há ${Math.floor(m)} min`; const ontem = new Date(); ontem.setDate(ontem.getDate() - 1); if (dt.toDateString() === new Date().toDateString()) return `hoje, ${hh}`; if (dt.toDateString() === ontem.toDateString()) return `ontem, ${hh}`; return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '') + ', ' + hh; };
@@ -220,7 +220,7 @@ async function comeca(p) {
   for (const a of p.audios) await carregaSom(a.arquivo);
   for (const m of p.midia || []) if (m.tipo !== 'audio') await Midia.carrega(m).catch(e => aviso(e.message, true));
   { const k = 960 / Math.max(p.largura, p.altura); $('#palco').width = Math.round(p.largura * k); $('#palco').height = Math.round(p.altura * k); }
-  S = new Sessao(p, { personagens, sons, autor: AUTOR }); t = 0; sel = null; S.ouvir.add(q => { if (toca && ['mixer', 'mudarAudio', 'audio', 'tirarAudio', 'opcao'].includes(q)) { const v = t; parar(); t = v; tocar(); } agendaSalvar(); if (sel && !item()) sel = null; pintaEditor(); }); $('#proj-nome').value = p.nome; if (Nuvem.esta('aurora', p.id)) poeSalvo('Salvo na nuvem', 'nuvem'); else poeSalvo('Salvo neste computador'); ultimaMiniatura = null;
+  S = new Sessao(p, { personagens, sons, autor: AUTOR }); t = 0; sel = null; S.ouvir.add(q => { if (toca && ['mixer', 'mudarAudio', 'audio', 'tirarAudio', 'opcao'].includes(q)) { const v = t; parar(); t = v; tocar(); } agendaSalvar(); if (sel && !item()) sel = null; pintaEditor(); }); $('#proj-nome').value = p.nome; if (Nuvem.esta('aurora', p.id)) poeSalvo('Salvo na nuvem', 'nuvem'); else poeSalvo('Salvo neste computador'); ultimaMiniatura = null; setTimeout(poeAreas, 50);
 }
 const abrir = async id => { await salvaJa(); const r = await Guarda.abrir(id); if (!r) throw Error('projeto não encontrado'); await comeca(r.p); ultimaMiniatura = r.mini || fazMini(); ir('editor'); };
 /** Projeto novo. deitado = Vídeo 16:9; o = { largura, altura, fps, nome, personagem } para o personalizado. */
@@ -558,6 +558,17 @@ function pintaLado(P) {
     painel('quadro', 'cena', 'Quadro', li('Tamanho', el('b', { textContent: `${p.largura} × ${p.altura}` })), li('Quadros por segundo', el('b', { textContent: p.fps })))); }
   L.replaceChildren(...f.filter(Boolean));
 }
+// ÁREAS DOS APPS por cima da prévia (tela/redes.js, só carrega quando alguém liga): nunca vai para o vídeo
+async function poeAreas() {
+  const d = $('#areas'), id = localStorage.getItem('aurora-areas') || '', c = $('#palco'); $('#mon-areas').classList.toggle('on', !!id);
+  if (!S || !id || S.p.largura / S.p.altura > .6) { d.hidden = true; return; }
+  const R = await import('./redes.js'), b = c.getBoundingClientRect(), pb = c.parentElement.getBoundingClientRect(), k = Math.min(b.width / c.width, b.height / c.height), w = c.width * k, h = c.height * k;
+  Object.assign(d.style, { left: (b.left - pb.left + (b.width - w) / 2) + 'px', top: (b.top - pb.top + (b.height - h) / 2) + 'px', width: w + 'px', height: h + 'px' }); d.innerHTML = R.svgApp(id, S.p.largura, S.p.altura); d.hidden = false;
+}
+$('#mon-areas').onclick = e => { const at = localStorage.getItem('aurora-areas') || '', l = [['', 'Nenhuma'], ['shorts', 'YouTube Shorts'], ['tiktok', 'TikTok'], ['reels', 'Instagram Reels']];
+  if (S && S.p.largura / S.p.altura > .6) return aviso('As áreas dos apps são para vídeo em pé (9:16).');
+  menu(e, l.map(([v, t]) => ({ t: (v === at ? '✓ ' : '') + t, ic: v ? 'celular' : 'olhoF', f: () => { if (v) localStorage.setItem('aurora-areas', v); else localStorage.removeItem('aurora-areas'); poeAreas(); } }))); };
+new ResizeObserver(() => poeAreas()).observe($('#s-editor .pal'));
 function pintaZoomMon() { const z = S.p.camera.findLast(c => c.t <= t + 1e-6)?.zoom || 1, b = $('#mon-zoom'); if (b.dataset.z === String(z)) return; b.dataset.z = z; b.replaceChildren(...ZOOMS.map(([n, v]) => el('button', { className: v === z ? 'on' : '', title: 'Câmera na agulha: ' + n, onclick: tenta(async () => { S.faz('corte', { t: +t.toFixed(4), zoom: v }); b.dataset.z = ''; }) }, n))); }
 function seletorPers() {
   const s = el('select', { className: 'campo', ariaLabel: 'Personagem do projeto', onchange: tenta(async () => { personagens[s.value] ??= await obtem(s.value); S.faz('personagem', { personagem: s.value }); }) });
