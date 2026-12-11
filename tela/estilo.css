@@ -302,3 +302,24 @@ header[hidden]{display:none}
 .faixas .cl.cs{background:#25a184!important;border-color:rgba(0,0,0,.4)}.cl.cs span{color:#0b2a22;line-height:16px;font-weight:600}.cl.cs.fixo{cursor:pointer}
 .ag{background:#e5484d;width:2px}.ag:before{background:#e5484d;left:-6px}
 #s-editor .tl{height:430px}.fx,.fx.vid,.fx.leg,.fx.im,.fx.fa{height:44px}
+/* LISTA DE ANIMAÇÕES no jeito do Animador (11/12/2026), com o tema do Aurora */
+h2.sec{font-size:15px;margin:22px 0 10px;gap:6px}h2.sec:first-child{margin-top:6px}h2.sec .dica,.volta-pasta .dica{font-size:12px;font-weight:400;color:var(--t3)}h2.sec .lk{display:flex;align-items:center;gap:4px;font-size:12px}
+.gr{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.cd .th{aspect-ratio:16/9;background:#0c0c0e center/contain no-repeat}
+.cd .th .quem{position:absolute;left:8px;top:8px;right:40px;display:flex;align-items:center;gap:0;max-width:max-content;height:24px;padding:0 9px 0 3px;border-radius:12px;background:rgba(0,0,0,.66);color:#fff;font:600 11px/1 system-ui,sans-serif;backdrop-filter:blur(6px)}
+.cd .th .quem span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:6px}.cd .th .quem .av+.av{margin-left:-6px;box-shadow:0 0 0 1.5px rgba(0,0,0,.66)}
+.av{width:18px;height:18px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;font:700 10px/1 system-ui,sans-serif;font-style:normal;color:#fff;background:hsl(var(--h,210) 45% 42%)}
+.cd .th .onde{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.66);color:#fff;display:grid;place-items:center}
+.cd .in{padding:10px 12px 12px;gap:4px;position:relative}.cd .in b{font-size:13px;font-weight:700}
+.cd .in .meta{display:block;font-size:12px;color:var(--t2);line-height:1.45;padding-right:58px;white-space:normal}
+.cd .in .tam{position:absolute;right:10px;bottom:10px;font:600 10px/18px system-ui,sans-serif;font-style:normal;padding:0 6px;border-radius:5px;background:var(--f3);color:var(--t2)}.cd .in .tam:empty{display:none}
+.cd .mais{top:auto;bottom:44px;right:8px}
+.cp-pasta .mos{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:3px;aspect-ratio:16/9;padding:8px 8px 0}
+.cp-pasta .mos i{background:#0c0c0e center/cover no-repeat;border-radius:6px;display:grid;place-items:center;color:var(--t3)}.cp-pasta .mos i:first-child{grid-row:span 2}
+.cp-pasta .mos.um{grid-template-columns:1fr;grid-template-rows:1fr}.cp-pasta .mos.um i:first-child{grid-row:auto}
+.cp-pasta .in b{display:flex;align-items:center;gap:8px;padding-right:110px}.cp-pasta .in b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bol{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.cp-pasta .qt{position:absolute;right:40px;top:12px;font-size:12px;font-style:normal;color:var(--t3)}.cp-pasta .mais{top:auto;bottom:34px;opacity:1;background:none;color:var(--t2)}
+.cp-pasta .in .meta{padding-right:0}.cd.solta{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.gr.pas{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.volta-pasta{display:flex;align-items:center;gap:10px;margin:6px 0 14px}.volta-pasta h2{font-size:17px;margin:0}.volta-pasta .bt .i{transform:rotate(180deg)}

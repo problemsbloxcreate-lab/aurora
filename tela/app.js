@@ -102,32 +102,60 @@ function menuProjeto(e, r) {
     o.de[r.p.id] ? { t: 'Tirar da pasta', ic: 'pastaF', f: () => moverPara(r.p.id, '') } : null, { t: 'Mover para pasta nova…', ic: 'pasta', f: () => novaPasta(id => moverPara(r.p.id, id)) }, '-',
     { t: 'Apagar', ic: 'lixo', perigo: true, f: () => apagaProjeto(r) }]);
 }
+// tamanho do projeto: o próprio projeto, a miniatura e os arquivos que ele usa (som, imagem, vídeo); guardado por versão do projeto
+const tamanhos = new Map();
+async function tamanhoDe(r) {
+  const ch = r.p.id + '|' + r.p.mudadoEm; if (tamanhos.has(ch)) return tamanhos.get(ch);
+  let n = JSON.stringify(r.p).length + (r.mini?.length || 0); const nomes = new Set([...(r.p.audios || []), ...(r.p.midia || [])].map(a => a.arquivo).filter(Boolean));
+  for (const k of nomes) { try { n += (await Guarda.arquivo(k))?.size || 0; } catch { } }
+  tamanhos.set(ch, n); return n;
+}
+const fmtTam = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' GB' : n >= 1e6 ? (n / 1e6 >= 10 ? Math.round(n / 1e6) : (n / 1e6).toFixed(1).replace('.', ',')) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+const CORES_PASTA = ['#8e8e93', '#ff5f57', '#ffbd2e', '#28c840', '#3d8bf0', '#bf5af2'];
+// avatar: a foto de quem está logado; dos outros, a letra numa cor que sai do nome
+let FOTO = ''; document.addEventListener('estudio-perfil', e => { FOTO = e.detail?.foto || e.detail?.fotoUrl || ''; });
+const avatar = n => { const nome = (n || '?').trim(); if (FOTO && nome === AUTOR) return el('img', { className: 'av', src: FOTO, alt: '', referrerPolicy: 'no-referrer' }); let h = 0; for (const c of nome) h = (h * 31 + c.charCodeAt(0)) >>> 0; return el('i', { className: 'av', style: `--h:${h % 360}`, textContent: nome[0]?.toUpperCase() || '?', title: nome }); };
 async function pintaLista() {
   achaRecente();
   await salvaJa(); const q = $('#busca').value.trim().toLowerCase(), ord = $('#ordem').value, o = Pastas.ler();
   if (pastaAt && !o.pastas.some(x => x.id === pastaAt)) pastaAt = '';
   const todos = (await Guarda.projetos()).sort((a, b) => ord === 'nome' ? a.p.nome.localeCompare(b.p.nome, 'pt') : ord === 'criado' ? a.p.criadoEm - b.p.criadoEm : b.p.mudadoEm - a.p.mudadoEm);
-  $('#onde').replaceChildren(...[['local', 'tela', 'Neste computador', todos.length], ['nuvem', 'nuvem', 'Na nuvem', 0]].map(([v, i, t, n]) => el('button', { className: ondeAt === v ? 'on' : '', onclick: () => { ondeAt = v; pintaLista(); } }, ic(i, 15), t, el('em', { textContent: n }))));
-  // pastas: um clique filtra, arrastar um projeto em cima move, botão direito renomeia ou apaga
-  const conta = id => todos.filter(r => (o.de[r.p.id] || '') === id).length;
-  const pasta = (id, nome, icone, n) => { const b = el('button', { className: 'pa' + (pastaAt === id ? ' on' : ''), onclick: () => { pastaAt = id; pintaLista(); } }, ic(icone, 18), el('span', { textContent: nome }), el('em', { textContent: n }));
-    if (id !== '*') { b.ondragover = e => { if (e.dataTransfer.types.includes('aurora/projeto')) { e.preventDefault(); b.classList.add('solta'); } }; b.ondragleave = () => b.classList.remove('solta'); b.ondrop = e => { e.preventDefault(); e.stopPropagation(); moverPara(e.dataTransfer.getData('aurora/projeto'), id === '' ? '' : id); }; }
-    if (id && id !== '*') b.oncontextmenu = e => menu(e, [{ t: 'Renomear pasta', ic: 'lapis', f: () => renomeia('Renomear pasta', nome, async v => { const z = Pastas.ler(); z.pastas.find(x => x.id === id).nome = v; Pastas.gravar(z); pintaLista(); }) }, { t: 'Apagar pasta', ic: 'lixo', perigo: true, f: () => { const z = Pastas.ler(); z.pastas = z.pastas.filter(x => x.id !== id); for (const k in z.de) if (z.de[k] === id) delete z.de[k]; Pastas.gravar(z); if (pastaAt === id) pastaAt = ''; pintaLista(); aviso('Pasta apagada. Os projetos voltaram para fora dela.'); } }]);
-    return b; };
-  $('#pastas').replaceChildren(pasta('', 'Todos', 'projetos', todos.length), ...o.pastas.map(x => pasta(x.id, x.nome, 'pastaF', conta(x.id))), el('button', { className: 'pa nova', title: 'Nova pasta', onclick: () => novaPasta() }, ic('mais', 16), el('span', { textContent: 'Nova pasta' })));
-  $('#pastas').hidden = ondeAt !== 'local';
+  $('#onde').replaceChildren(...[['local', 'pc', 'Neste computador', todos.length], ['nuvem', 'nuvem', 'Na nuvem', 0]].map(([v, i, t, n]) => el('button', { className: ondeAt === v ? 'on' : '', onclick: () => { ondeAt = v; pintaLista(); } }, ic(i, 15), t, el('em', { textContent: n }))));
+  $('#pastas').hidden = true;
   if (ondeAt === 'nuvem') { $('#lista').replaceChildren(el('div', { className: 'nada grande' }, ic('nuvem', 34), el('b', { textContent: 'Nenhum projeto na nuvem ainda' }), el('span', { textContent: 'A nuvem do Aurora (com o ao vivo) chega na próxima etapa. Por enquanto, os projetos ficam neste computador.' }))); return pintaPersonagens(); }
-  const l = todos.filter(r => r.p.nome.toLowerCase().includes(q) && (!pastaAt || o.de[r.p.id] === pastaAt));
-  const cartao = r => { const p = r.p, th = el('span', { className: 'th' }, el('em', { textContent: p.largura > p.altura ? '16:9' : '9:16' }), el('span', { className: 'dur' }, mmss(duracao(converter(p))).slice(0, 5))); if (r.mini) th.style.backgroundImage = `url(${r.mini})`;
-    const pa = o.pastas.find(x => x.id === o.de[p.id]);
-    const c = el('div', { className: 'cd', draggable: true, ondragstart: e => { e.dataTransfer.setData('aurora/projeto', p.id); e.dataTransfer.effectAllowed = 'move'; }, oncontextmenu: e => menuProjeto(e, r) },
-      el('button', { className: 'abre', onclick: tenta(() => abrir(p.id)), title: 'Abrir ' + p.nome }, th, el('div', { className: 'in' }, el('b', { textContent: p.nome }), el('p', {}, inicial(p.mudadoPor), el('span', { textContent: p.mudadoPor }), el('em', { textContent: quando(p.mudadoEm), title: new Date(p.mudadoEm).toLocaleString('pt-BR') })), pa && !pastaAt ? el('p', { className: 'na-pasta' }, ic('pastaF', 12), el('span', { textContent: pa.nome })) : null)),
-      el('button', { className: 'mais', title: 'Mais opções', ariaLabel: 'Mais opções de ' + p.nome, onclick: e => menuProjeto(e, r) }, ic('mais3', 16)));
-    return c; };
-  const sec = (tit, icone, lista) => lista.length ? [el('h2', { className: 'sec' }, ic(icone, 16), tit, el('em', { textContent: lista.length })), el('div', { className: 'gr' }, ...lista.map(cartao))] : [];
-  const vivos = l.filter(r => r.aoVivo), resto = l.filter(r => !r.aoVivo), recentes = !q && ord === 'mudado' ? resto.slice(0, 4) : [];
-  $('#lista').replaceChildren(...(l.length ? [...sec('Ao vivo agora', 'ao-vivo', vivos), ...sec('Recentes', 'relogio', recentes), ...sec(recentes.length ? 'Todos os outros' : pastaAt ? o.pastas.find(x => x.id === pastaAt)?.nome || 'Pasta' : 'Projetos', 'projetos', resto.slice(recentes.length))]
-    : [el('div', { className: 'nada grande' }, ic(q ? 'busca' : 'projetos', 34), el('b', { textContent: q ? 'Nenhum projeto com esse nome' : pastaAt ? 'Pasta vazia' : 'Nenhum projeto ainda' }), el('span', { textContent: q ? 'Tente outra palavra.' : pastaAt ? 'Arraste projetos para cá ou use o botão direito › Mover.' : 'Comece por um dos botões acima ou solte aqui um áudio, imagem ou vídeo.' }))]));
+  const dentro = id => todos.filter(r => o.de[r.p.id] === id), soltos = todos.filter(r => !o.pastas.some(x => x.id === o.de[r.p.id]));
+  // CARTÃO no jeito do Animador: miniatura com quem fez (em cima à esquerda) e onde está (à direita); nome; quando · quadros · tamanho do quadro; o peso do projeto no canto
+  const cartao = r => { const p = r.p, th = el('span', { className: 'th' }); if (r.mini) th.style.backgroundImage = `url(${r.mini})`;
+    const outro = p.criadoPor && p.mudadoPor && p.criadoPor !== p.mudadoPor;
+    th.append(el('span', { className: 'quem', title: outro ? `Criado por ${p.criadoPor} · editado por último por ${p.mudadoPor}` : `Criado por ${p.criadoPor || p.mudadoPor}` }, ...(outro ? [avatar(p.criadoPor), avatar(p.mudadoPor)] : [avatar(p.criadoPor || p.mudadoPor)]), el('span', { textContent: outro ? `${p.criadoPor} · editado por ${p.mudadoPor}` : p.criadoPor || p.mudadoPor })),
+      el('span', { className: 'onde', title: 'Só neste computador' }, ic('pc', 13)));
+    const pv = converter(p), Q = Math.round(duracao(pv) * pv.fps), tam = el('em', { className: 'tam' });
+    tamanhoDe(r).then(n => { tam.textContent = fmtTam(n); tam.title = 'Tamanho do projeto com os sons, imagens e vídeos'; });
+    return el('div', { className: 'cd', draggable: true, ondragstart: e => { e.dataTransfer.setData('aurora/projeto', p.id); e.dataTransfer.effectAllowed = 'move'; }, oncontextmenu: e => menuProjeto(e, r) },
+      el('button', { className: 'abre', onclick: tenta(() => abrir(p.id)), title: 'Abrir ' + p.nome }, th, el('div', { className: 'in' }, el('b', { textContent: p.nome }), el('p', { className: 'meta', title: new Date(p.mudadoEm).toLocaleString('pt-BR') }, `${quando(p.mudadoEm)} · ${Q} quadros · ${p.largura}×${p.altura}`), tam)),
+      el('button', { className: 'mais', title: 'Mais opções', ariaLabel: 'Mais opções de ' + p.nome, onclick: e => menuProjeto(e, r) }, ic('mais3', 16))); };
+  // PASTA: mosaico com até 3 miniaturas, bolinha de cor, nome, quantas animações, ⋮ e quando mudou; arrastar um projeto em cima move
+  const menuPasta = (e, x) => menu(e, [{ t: 'Abrir', ic: 'abrir', f: () => { pastaAt = x.id; pintaLista(); } }, { t: 'Renomear', ic: 'lapis', f: () => renomeia('Renomear pasta', x.nome, async v => { const z = Pastas.ler(); z.pastas.find(y => y.id === x.id).nome = v; Pastas.gravar(z); pintaLista(); }) },
+    ...CORES_PASTA.map((c, k) => ({ t: ['Cinza', 'Vermelho', 'Amarelo', 'Verde', 'Azul', 'Roxo'][k], ic: 'pastaF', f: () => { const z = Pastas.ler(); z.pastas.find(y => y.id === x.id).cor = c; Pastas.gravar(z); pintaLista(); } })), '-',
+    { t: 'Apagar pasta', ic: 'lixo', perigo: true, f: () => { const z = Pastas.ler(); z.pastas = z.pastas.filter(y => y.id !== x.id); for (const k in z.de) if (z.de[k] === x.id) delete z.de[k]; Pastas.gravar(z); if (pastaAt === x.id) pastaAt = ''; pintaLista(); aviso('Pasta apagada. As animações voltaram para fora dela.'); } }]);
+  const cartaoPasta = x => { const l = dentro(x.id), minis = l.filter(r => r.mini).slice(0, 3), m = el('span', { className: 'mos' + (minis.length < 2 ? ' um' : '') }, ...(minis.length ? minis : [null]).map(r => { const c = el('i'); if (r) c.style.backgroundImage = `url(${r.mini})`; else c.append(ic('pastaF', 30)); return c; }));
+    const b = el('div', { className: 'cd cp-pasta', oncontextmenu: e => menuPasta(e, x) }, el('button', { className: 'abre', onclick: () => { pastaAt = x.id; pintaLista(); }, title: 'Abrir a pasta ' + x.nome }, m, el('div', { className: 'in' }, el('b', {}, el('i', { className: 'bol', style: `background:${x.cor || CORES_PASTA[0]}` }), el('span', { textContent: x.nome })), el('em', { className: 'qt', textContent: `${l.length} ${l.length === 1 ? 'animação' : 'animações'}` }), el('p', { className: 'meta', textContent: l.length ? 'mudou ' + quando(Math.max(...l.map(r => r.p.mudadoEm))) : 'vazia' }))),
+      el('button', { className: 'mais', title: 'Mais opções', ariaLabel: 'Mais opções da pasta ' + x.nome, onclick: e => menuPasta(e, x) }, ic('mais3', 16)));
+    b.ondragover = e => { if (e.dataTransfer.types.includes('aurora/projeto')) { e.preventDefault(); b.classList.add('solta'); } }; b.ondragleave = () => b.classList.remove('solta'); b.ondrop = e => { e.preventDefault(); e.stopPropagation(); b.classList.remove('solta'); moverPara(e.dataTransfer.getData('aurora/projeto'), x.id); }; return b; };
+  const sec = (tit, dica, ...f) => [el('h2', { className: 'sec' }, tit, dica ? el('span', { className: 'dica', textContent: '· ' + dica }) : null, ...f)];
+  const grade = (l, cl = '') => el('div', { className: 'gr ' + cl }, ...l);
+  const nada = (icone, t1, t2) => el('div', { className: 'nada grande' }, ic(icone, 34), el('b', { textContent: t1 }), el('span', { textContent: t2 }));
+  let corpo;
+  if (q) { const l = todos.filter(r => r.p.nome.toLowerCase().includes(q)); corpo = l.length ? [...sec('Resultados', `${l.length} ${l.length === 1 ? 'animação' : 'animações'}`), grade(l.map(cartao))] : [nada('busca', 'Nenhuma animação com esse nome', 'Tente outra palavra.')]; }
+  else if (pastaAt) { const x = o.pastas.find(y => y.id === pastaAt), l = dentro(pastaAt);
+    corpo = [el('div', { className: 'volta-pasta' }, el('button', { className: 'bt', onclick: () => { pastaAt = ''; pintaLista(); } }, ic('seta_dir', 14), 'Todas'), el('i', { className: 'bol', style: `background:${x.cor || CORES_PASTA[0]}` }), el('h2', { textContent: x.nome }), el('span', { className: 'dica', textContent: `${l.length} ${l.length === 1 ? 'animação' : 'animações'}` })),
+      l.length ? grade(l.map(cartao)) : nada('pastaF', 'Pasta vazia', 'Arraste animações para cá ou use o botão direito › Mover para.')]; }
+  else if (!todos.length) corpo = [nada('projetos', 'Nenhuma animação ainda', 'Comece pelo Criar animação ou solte aqui um áudio, imagem ou vídeo.')];
+  else corpo = [...sec('Continuar de onde parou'), grade([...todos].sort((a, b) => b.p.mudadoEm - a.p.mudadoEm).slice(0, 4).map(cartao)),
+    ...sec('Pastas', 'clique para abrir', el('div', { className: 'esp' }), el('button', { className: 'lk', onclick: () => novaPasta() }, ic('mais', 13), 'Nova pasta')),
+    o.pastas.length ? grade(o.pastas.map(cartaoPasta), 'pas') : el('p', { className: 'fraco', textContent: 'Nenhuma pasta ainda. Crie uma para separar episódios, Shorts e testes.' }),
+    ...sec('Fora de pastas', `${soltos.length} ${soltos.length === 1 ? 'animação' : 'animações'}`), soltos.length ? grade(soltos.map(cartao)) : el('p', { className: 'fraco', textContent: 'Todas as animações estão em pastas.' })];
+  $('#lista').replaceChildren(...corpo);
   pintaPersonagens();
 }
 async function pintaPersonagens() {
