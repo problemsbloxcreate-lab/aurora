@@ -55,13 +55,14 @@ let recente = null; // o último projeto mexido: o Editor da coluna mostra a min
 const achaRecente = async () => { recente = (await Guarda.projetos()).sort((a, b) => b.p.mudadoEm - a.p.mudadoEm)[0] || null; pintaTrilho(); };
 
 const CORES_APP = { ca: { letras: 'Ca', fg: '#ffb3b3', bg: '#330a0a', bg2: '#c41e1e' }, pa: { letras: 'Pa', fg: '#b3ffd9', bg: '#06291a', bg2: '#0a9c5a' }, ef: { desenho: ESTRELAS, fg: '#fff2a8', bg: '#332700', bg2: '#c49a00' } };
+{ const b = $('#atalhos'); b.onclick = () => atalhos(); b.replaceChildren(el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })); }
 function pintaTrilho() {
   const item = (v, icone, nome, dica = nome, f) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), ...(f ? { onclick: f } : { 'data-ir': v }), title: dica, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
   const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })); const app = (o, selo, cl = '') => { const s = el('span', { className: 'tr-ic app' }); s.innerHTML = iconeApp(o); return selo ? el('span', { className: 'tr-au' }, s, el('i', { className: 'selo ' + cl, textContent: selo })) : s; };
   const mini = S ? ultimaMiniatura : null, ed = mini ? el('span', { className: 'tr-ic ed', style: `background-image:url("${mini}")` }) : el('span', { className: 'tr-ic ed sem' }, ic('editor', 18));
   const dicaEd = S ? `${NOMES.editor} · ${S.p.nome}` : 'Nova animação';
   $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', app(CORES_APP.ca, 'BETA'), NOMES.poses),
-    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', app(CORES_APP.pa, 'BETA'), NOMES.cenarios), item('efeitos', app(CORES_APP.ef, 'EM BREVE', 'breve'), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
+    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', app(CORES_APP.pa, 'BETA'), NOMES.cenarios), item('efeitos', app(CORES_APP.ef, 'EM BREVE', 'breve'), NOMES.efeitos));
 }
 // painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
 function painelD(titulo, ...corpo) {
@@ -83,7 +84,7 @@ function ir(v) {
   sairNovo?.(); if (aba === 'cenarios' && v !== 'cenarios') Palcos.sai(); if (v !== 'editor') parar();
   if (aba === 'editor' && v !== 'editor' && S) { clearTimeout(salvar); salvar = 0; fazMini(); Guarda.salvar(S.p, { mini: ultimaMiniatura }); }
   aba = v; $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + v)); pintaTrilho();
-  $('#proj').hidden = v === 'inicio' || !S; $('#exportar').hidden = v !== 'editor';
+  $('#proj').hidden = v === 'inicio' || !S; $('#exportar').hidden = v !== 'editor'; $('header').hidden = v !== 'editor';
   if (v === 'inicio') pintaLista(); if (v === 'poses') pintaPoses(); if (v === 'cenarios') Palcos.abre(); if (v === 'editor') Guarda.personagens().then(l => { listaPers = l.map(r => [r.id, r.nome]); pintaEditor(); });
   if (v === 'editor' && S) tenta(async () => { for (const a of S.p.audios) await carregaSom(a.arquivo); })();
 }
@@ -249,7 +250,7 @@ async function criar() {
 let sairNovo = null;
 async function editorNovo() {
   if (sairNovo) return;
-  aba = 'editor'; $$('main>section').forEach(x => x.classList.toggle('on', x.id === 's-editor')); pintaTrilho(); $('#proj').hidden = true; $('#exportar').hidden = true;
+  aba = 'editor'; $$('main>section').forEach(x => x.classList.toggle('on', x.id === 's-editor')); pintaTrilho(); $('#proj').hidden = true; $('#exportar').hidden = true; $('header').hidden = true;
   const ICF = { short: 'short', video: 'video', quad: 'tela', retrato: 'imagem' }, base = await nomeUnico('Sem título'); let fmt = 'short', foi = false;
   const nome = el('input', { className: 'campo', placeholder: base, maxLength: 120, ariaLabel: 'Nome da animação', onkeydown: e => { if (e.key === 'Enter') fecha(); } });
   const ops = FORMATOS.filter(f => f[2]).map(([v, tt, w, h]) => el('button', { className: 'cr-p' + (v === fmt ? ' on' : ''), onclick: e => { fmt = v; ops.forEach(b => b.classList.toggle('on', b === e.currentTarget)); } }, el('span', { className: 'cm-f' }, ic(ICF[v], 20)), el('b', { textContent: tt }), el('small', { textContent: `${w} × ${h}` })));

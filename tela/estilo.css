@@ -28,7 +28,11 @@ header{height:52px;display:flex;align-items:center;gap:12px;padding:8px 10px 0;f
 .lk{font-size:12px;color:var(--ac);font-weight:600;padding:2px 4px;border-radius:6px}.lk:hover{text-decoration:underline}
 .corpo{flex:1;display:flex;min-height:0}main{flex:1;display:flex;min-height:0;min-width:0}
 /* COLUNA DOS PROGRAMAS (dona, 10/12/2026): Projetos (Au), Camarim (Ca), Editor (só com projeto aberto), Cenários (Blender), Efeitos (Ef); Atalhos embaixo */
-.trilho{width:76px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;background:var(--f2);border-right:1px solid var(--l);overflow:auto}
+.coluna{width:76px;flex:none;display:flex;flex-direction:column;background:var(--f2);border-right:1px solid var(--l);min-height:0}
+.trilho{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;overflow:auto;min-height:0}
+.tr-baixo{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 8px;border-top:1px solid var(--l)}
+.tr-baixo .ep-conta{flex-direction:column;gap:8px}
+.tr-baixo .ep-conta .ep-conta-menu{width:34px;padding:0!important;justify-content:center}
 .tr{width:64px;display:grid;justify-items:center;gap:4px;padding:6px 0 7px;border-radius:10px;color:var(--t2);font-size:11px;font-weight:500}.tr:hover{background:var(--f3);color:var(--t)}
 .tr-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--f3);color:var(--t2);font:700 14px/1 system-ui,sans-serif;letter-spacing:-.02em;transition:box-shadow .15s}
 .tr-ic.ic{background:linear-gradient(135deg,#0b3a5c,#118ad0);color:#bfe6ff}.tr-ic.ic:has(svg,img){background:none}.tr-ic.ic:has(svg,img)>span{display:none}.tr-ic.ic svg,.tr-ic.ic img{width:36px;height:36px}
@@ -399,3 +403,5 @@ dialog.ponte{width:min(640px,94vw);padding:8px 20px}dialog.ponte .pg{padding:16p
 .regua .r i.ag-m:hover{background:#ff6369}.regua .r:active i.ag-m{cursor:grabbing}
 .tr-au .selo.breve{background:var(--f4,#3a3a3c);color:var(--t2,#d1d1d6);white-space:nowrap;font-size:7px;padding:0 3px}
 #areas{position:absolute;pointer-events:none;z-index:2}#areas svg{width:100%;height:100%;display:block}#mon-areas.on{color:var(--ac);background:var(--acs)}
+
+.lobby{max-width:none}.pc-lista{max-width:none;margin:0}

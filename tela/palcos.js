@@ -25,8 +25,8 @@ export function ligarPalcos({ $, el, ic, aviso, tenta, janela, fecha, Cen, Guard
     localStorage.setItem('aurora-palcos-ponte', '1');
   }
   // ---------- topo: o aviso enquanto a ponte estiver desligada ----------
-  function aviso_() {
-    if (Cen.ligada !== false) return null;
+  function aviso_() { // o aviso grande saiu do topo (dona, 11/12/2026): a ponte aparece só na seção "No seu Blender"
+    return null;
     return el('div', { className: 'pc-aviso', role: 'status' }, ic('alerta', 16), el('span', {}, el('b', { textContent: 'A ponte do Blender está desligada. ' }), 'Dá para explorar os palcos; para trazer cenários do Blender e renderizar, conecte a ponte.'), el('button', { className: 'bt p', textContent: 'Conectar', onclick: janelaPonte }));
   }
   // NUVEM dos palcos: só as mudanças (posição, giro, tamanho, escondido) vão para palcos/<2d|3d>-<id>/ na nuvem da equipe
@@ -54,8 +54,8 @@ export function ligarPalcos({ $, el, ic, aviso, tenta, janela, fecha, Cen, Guard
     const grade = l => el('div', { className: 'gr' }, ...l), fraco = t => el('p', { className: 'fraco', textContent: t });
     const ver = t => filtro === 'todos' || filtro === t;
     const corpo = [el('div', { className: 'lb-topo' }, el('h1', { textContent: 'Palcos' }), el('div', { className: 'esp' }), el('nav', { className: 'seg', ariaLabel: 'Tipo de palco' }, ...[['todos', 'Todos'], ['3d', '3D'], ['2d', '2D']].map(([v, t]) => el('button', { className: filtro === v ? 'on' : '', textContent: t, onclick: () => { filtro = v; pinta(); } }))))];
-    if (ver('3d')) corpo.push(...sec('No seu Blender', Cen.ligada ? bl.length : null, Cen.ligada ? el('button', { className: 'lk', onclick: () => { vista = { tipo: 'blender' }; pinta(); } }, ic('mais', 13), 'Trazer do Blender') : null),
-      Cen.ligada ? (bl.length ? grade(blCards) : fraco('Nenhum cenário do Blender ainda. Use "Trazer do Blender".')) : fraco('Conecte a ponte para ver e renderizar os seus cenários do Blender.'));
+    if (ver('3d')) corpo.push(...sec('No seu Blender', Cen.ligada ? bl.length : null, Cen.ligada ? el('button', { className: 'lk', onclick: () => { vista = { tipo: 'blender' }; pinta(); } }, ic('mais', 13), 'Trazer do Blender') : el('button', { className: 'lk', onclick: janelaPonte }, ic('pc', 13), 'Conectar a ponte')),
+      Cen.ligada ? (bl.length ? grade(blCards) : fraco('Nenhum cenário do Blender ainda. Use "Trazer do Blender".')) : fraco('A ponte do Blender está desligada. Conecte para ver e renderizar os seus cenários do Blender; os palcos da equipe funcionam sem ela.'));
     if (ver('3d')) corpo.push(...sec('3D da equipe', c.d3.length), c.d3.length ? grade(c.d3.map(x => cartao(x, () => { vista = { tipo: '3d', x }; pinta(); }, 'Andar e mexer'))) : fraco(erroCasa || 'Nenhum palco 3D ainda.'));
     if (ver('2d')) corpo.push(...sec('2D da equipe', c.d2.length), c.d2.length ? grade(c.d2.map(x => cartao(x, () => { vista = { tipo: '2d', x }; pinta(); }, (x.tags || []).slice(0, 3).join(' · ') || 'Em camadas'))) : fraco(erroCasa || 'Nenhum palco 2D ainda.'));
     r.querySelector('.pc-corpo').replaceChildren(el('div', { className: 'pc-lista' }, ...corpo));
