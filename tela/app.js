@@ -482,6 +482,8 @@ function menuBloco(e, lista, x) {
 }
 function regua(W, T) {
   const r = el('div', { className: 'r', onpointerdown: e => { sel = null; busca(e); } }); r.style.width = W + 'px';
+  // PEGADOR da agulha (pedido da dona, 11/12/2026): um quadradinho vermelho no topo, fácil de clicar e arrastar
+  const mao = el('i', { className: 'ag-m', title: 'Arraste para mover a agulha' }); mao.style.left = px(t) + 'px'; r.append(mao);
   const passo = escala >= 160 ? 1 : escala >= 70 ? 2 : escala >= 40 ? 5 : 10, fim = el('i', { className: 'trab' }); fim.style.width = px(T) + 'px'; r.append(fim);
   for (let s = 0; px(s) <= W; s += passo / 5) { const g = Math.abs(s / passo - Math.round(s / passo)) < 1e-6, i = el('i', { className: g ? 'g' : '' }); i.style.left = px(s) + 'px'; r.append(i); if (g) { const b = el('b', { textContent: tcL(s) }); b.style.left = px(s) + 'px'; r.append(b); } }
   return el('div', { className: 'regua' }, el('div', { className: 'n' }, el('b', { className: 'tc', id: 'tempo', textContent: tcL(t) }), el('span', { className: 'fraco', textContent: tcL(T) + ' total' })), r);
@@ -564,7 +566,7 @@ function seletorPers() {
 let listaPers = [];
 function janelaLegenda() { const ta = el('textarea', { className: 'campo', value: S.p.legendas.map(x => x.texto).join(' '), placeholder: 'Escreva aqui o que foi falado' }); janela('Legendas', [el('p', { textContent: 'O texto entra em blocos curtos nos trechos com voz. O tempo é aproximado: dá para arrastar depois. Refaz as poses e os cortes também.' }), ta], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Pôr legendas', onclick: tenta(async () => { S.faz('montarPelaVoz', { audio: vozA().id, texto: ta.value }); fecha(); }) })]); }
 function pintaTempo() {
-  if (!S || aba !== 'editor') return; { const s = estado(S.p, personagens, t); Midia.sincroniza(s, !!toca, () => { if (!toca) pintaTempo(); }); quadro($('#palco').getContext('2d'), S.p, personagens, s, Midia.recursos); } Pl.pinta(); $('#tempo-m').textContent = tc(t); if ($('#tempo')) $('#tempo').textContent = tcL(t); $('#tl-q').textContent = contaQ(t); marcaPalavra(); pintaMedidores(); const ag = $('.ag'), f = $('#faixas'); if (!ag) return; const x = 200 + px(t); ag.style.left = x + 'px'; if (toca && (x > f.scrollLeft + f.clientWidth - 60 || x < f.scrollLeft + 200)) f.scrollLeft = x - 260;
+  if (!S || aba !== 'editor') return; { const s = estado(S.p, personagens, t); Midia.sincroniza(s, !!toca, () => { if (!toca) pintaTempo(); }); quadro($('#palco').getContext('2d'), S.p, personagens, s, Midia.recursos); } Pl.pinta(); $('#tempo-m').textContent = tc(t); if ($('#tempo')) $('#tempo').textContent = tcL(t); $('#tl-q').textContent = contaQ(t); marcaPalavra(); pintaMedidores(); const ag = $('.ag'), f = $('#faixas'); if (!ag) return; const x = 200 + px(t); ag.style.left = x + 'px'; const mao = $('.ag-m'); if (mao) mao.style.left = px(t) + 'px'; if (toca && (x > f.scrollLeft + f.clientWidth - 60 || x < f.scrollLeft + 200)) f.scrollLeft = x - 260;
   const P = personagens[S.p.elenco[0].personagem]; pintaRapidas(P); pintaZoomMon();
 }
 let semente = 1;
