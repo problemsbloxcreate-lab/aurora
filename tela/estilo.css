@@ -393,7 +393,7 @@ dialog.ponte{width:min(640px,94vw);padding:8px 20px}dialog.ponte .pg{padding:16p
 .pc-bar.sujo b::after{content:' •';color:var(--local)}
 .lb-ca{width:20px;height:20px;display:inline-grid;flex:none}.lb-ca svg{width:20px;height:20px}.lb-cx h3{display:flex;align-items:center;gap:8px}
 /* NUVEM: o botão só com a nuvem, no cartão de quem ainda não está lá */
-.cd{position:relative}.cd .sobe{position:absolute;right:38px;top:8px;z-index:3;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.66);color:#fff;opacity:.85}.cd .sobe:hover{background:var(--nuvem);color:#00202e;opacity:1}
+.cd{position:relative}.cd .sobe{position:absolute;right:38px;top:8px;padding:0;z-index:3;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.66);color:#fff;opacity:.85}.cd .sobe:hover{background:var(--nuvem);color:#00202e;opacity:1}
 /* pegador da agulha: quadradinho vermelho de cantos redondos no topo da régua, com ponta para baixo */
 .regua .r i.ag-m{position:absolute;top:2px;bottom:auto;width:14px;height:16px;margin-left:-7px;background:#e5484d;opacity:1;border-radius:4px 4px 3px 3px;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%);cursor:grab;z-index:2;box-shadow:none}
 .regua .r i.ag-m:hover{background:#ff6369}.regua .r:active i.ag-m{cursor:grabbing}
