@@ -110,12 +110,12 @@ function menuProjeto(e, r) {
     { t: 'Apagar', ic: 'lixo', perigo: true, f: () => apagaProjeto(r) }]);
 }
 // ---------- NUVEM (mesma do Animador): o botão de nuvem manda; depois, cada salvar vai sozinho ----------
-const pegaArq = n => Guarda.arquivo(n);
+const pegaArq = n => Guarda.arquivo(n), pegaPers = id => id === 'problems' ? null : Guarda.personagem(id);
 const erroNuvem = e => { aviso(Nuvem.ehLogin(e) ? 'Entre com a sua conta do Estúdio para usar a nuvem.' : 'Nuvem: ' + (e.message || e), true); };
 async function sobeProjeto(r, forca) {
   if (S?.p.id === r.p.id) { await salvaJa(true); r = await Guarda.abrir(r.p.id); }
   aviso('Mandando "' + r.p.nome + '" para a nuvem…');
-  try { await Nuvem.mandaProjeto(r.p, r.mini, pegaArq, { forca, andou: m => aviso(m) }); aviso('"' + r.p.nome + '" está na nuvem. Daqui para frente, cada salvar vai sozinho.'); if (S?.p.id === r.p.id) poeSalvo('Salvo na nuvem', 'nuvem'); if (aba === 'inicio') pintaLista(); }
+  try { await Nuvem.mandaProjeto(r.p, r.mini, pegaArq, { forca, andou: m => aviso(m), pegaPers }); aviso('"' + r.p.nome + '" está na nuvem. Daqui para frente, cada salvar vai sozinho.'); if (S?.p.id === r.p.id) poeSalvo('Salvo na nuvem', 'nuvem'); if (aba === 'inicio') pintaLista(); }
   catch (e) { if (e.tipo === 'conflito') return conflito(r); erroNuvem(e); }
 }
 function conflito(r) { janela('Tem uma versão mais nova na nuvem', [el('p', { textContent: `Alguém salvou "${r.p.nome}" na nuvem depois de você. Escolha qual fica.` })],
@@ -127,14 +127,14 @@ async function abreDaNuvem(it, forca) {
   const local = await Guarda.abrir(it.id);
   if (!forca && local && Nuvem.esta('aurora', it.id) && (!it.mod || (JSON.parse(localStorage.getItem('aurora-nuvem') || '{}').aurora?.[it.id] || 0) >= it.mod)) return abrir(it.id);
   aviso('Trazendo da nuvem…'); if (S?.p.id === it.id) { S = null; }
-  try { const { p, mini } = await Nuvem.baixaProjeto(it.id, async n => !!(await Guarda.arquivo(n)), (n, b) => Guarda.porArquivo(n, b)); await Guarda.salvar(p, { mini }); await abrir(p.id); }
+  try { const { p, mini } = await Nuvem.baixaProjeto(it.id, async n => !!(await Guarda.arquivo(n)), (n, b) => Guarda.porArquivo(n, b), { temPers: async i => i === 'problems' || !!(await Guarda.personagem(i)), poePers: reg => Guarda.salvarPersonagem(reg) }); await Guarda.salvar(p, { mini }); await abrir(p.id); }
   catch (e) { erroNuvem(e); }
 }
 let listaNuvem = null, subindo = 0;
 // cada salvar de projeto que já está na nuvem também vai para lá (alguns segundos depois, para não mandar a cada mexida)
 function sobeSozinho() { if (!S || !Nuvem.esta('aurora', S.p.id)) return; clearTimeout(subindo); const id = S.p.id;
   subindo = setTimeout(async () => { const r = await Guarda.abrir(id); if (!r) return; if (S?.p.id === id) poeSalvo('Salvando na nuvem…', 'nuvem');
-    try { await Nuvem.mandaProjeto(r.p, r.mini, pegaArq); if (S?.p.id === id) poeSalvo('Salvo na nuvem', 'nuvem'); } catch (e) { if (S?.p.id === id) poeSalvo('Só neste computador (a nuvem não salvou)'); if (e.tipo === 'conflito') conflito(r); else erroNuvem(e); } }, 4000); }
+    try { await Nuvem.mandaProjeto(r.p, r.mini, pegaArq, { pegaPers }); if (S?.p.id === id) poeSalvo('Salvo na nuvem', 'nuvem'); } catch (e) { if (S?.p.id === id) poeSalvo('Só neste computador (a nuvem não salvou)'); if (e.tipo === 'conflito') conflito(r); else erroNuvem(e); } }, 4000); }
 // tamanho do projeto: o próprio projeto, a miniatura e os arquivos que ele usa (som, imagem, vídeo); guardado por versão do projeto
 const tamanhos = new Map();
 async function tamanhoDe(r) {
