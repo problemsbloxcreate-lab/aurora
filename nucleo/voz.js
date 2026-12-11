@@ -21,6 +21,18 @@ export function medir(amostras, taxa) {
   return { n, rms, agudo, voz, teto: teto || 1, corte };
 }
 
+/** Onde há fala, para CORTAR a voz (mais fino que a boca: pega o fim fraco das palavras e deixa os cliques de fora).
+ *  Janela de 10 ms; fala = até 36 dB abaixo do forte da voz; pedaço com menos de 50 ms é clique; buraco de até 40 ms é a mesma fala. */
+export function trechosDeFala(amostras, taxa) {
+  const w = Math.max(1, Math.round(taxa / 100)), n = Math.floor(amostras.length / w), db = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let k = i * w; k < (i + 1) * w; k++) s += amostras[k] ** 2; db[i] = 10 * Math.log10(s / w + 1e-18); }
+  const o = [...db].sort((x, y) => x - y), limite = o[Math.floor((n - 1) * .95)] - 36, f = Array.from(db, v => v > limite);
+  const trechos = () => { const r = []; for (let i = 0, j; i < n; i = j) { for (j = i + 1; j < n && f[j] === f[i]; j++); r.push([f[i], i, j]); } return r; };
+  for (const [v, i, j] of trechos()) if (v && j - i < 5) f.fill(false, i, j);
+  for (const [v, i, j] of trechos()) if (!v && j - i <= 4 && i > 0 && j < n) f.fill(true, i, j);
+  return trechos().filter(([v]) => v).map(([, i, j]) => [i / 100 * (w * 100 / taxa), j / 100 * (w * 100 / taxa)]);
+}
+
 /** Frases: trechos com voz, separados por pausa de pelo menos `pausa` segundos. */
 export function frases(m, pausa = .2) {
   const r = []; let ini = -1, ult = -1;

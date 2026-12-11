@@ -121,6 +121,15 @@ export const COMANDOS = {
     refazLegendas(p, dono(p, w));
   } },
 
+  // LIMPAR A VOZ (dona, 11/12/2026: "dá para ouvir os cliques do mouse"): o trecho da voz vira um pedaço por frase; o que fica entre as
+  // frases (clique, respiro, barulho) sai. O arquivo continua inteiro: só muda o que toca (corte e duração).
+  limparVoz: { ajuda: 'audio (id), antes? (s de folga antes da fala, 0,03), depois? (s depois, 0,02), junta? (pausa menor que isso fica, 0,25)', faz(p, { audio, antes = .03, depois = .02, junta = .25 }, ctx) {
+    const a = acha(p, 'audios', audio), som = ctx?.sons?.[a.arquivo]; if (!som) throw Error('som não carregado');
+    const fr = Voz.trechosDeFala(som.amostras, som.taxa), ini = a.corte, fim = a.corte + a.duracao, r4 = v => +v.toFixed(4);
+    const juntos = []; for (const [x0, y0] of fr) { const x = Math.max(ini, x0 - antes), y = Math.min(fim, y0 + depois); if (y - x < .05) continue; const u = juntos.at(-1); if (u && x - u[1] < junta) u[1] = y; else juntos.push([x, y]); }
+    if (!juntos.length) throw Error('não ouvi voz neste trecho');
+    p.audios.splice(p.audios.indexOf(a), 1, ...juntos.map(([x, y], k) => ({ ...a, id: k ? id('a') : a.id, inicio: r4(a.inicio + x - ini), corte: r4(x), duracao: r4(y - x), entrada: .02 })));
+  } },
   montarPelaVoz: { ajuda: 'audio (id), semente?, texto? (refaz poses, bocas e cortes, nunca as expressões; precisa do som)', faz(p, { audio, semente = 1, texto }, ctx) {
     const a = acha(p, 'audios', audio), som = ctx?.sons?.[a.arquivo]; if (!som) throw Error('som não carregado');
     const m = Voz.medir(som.amostras, som.taxa), q = a.quem, P = ctx.personagens[acha(p, 'elenco', q).personagem];

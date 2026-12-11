@@ -70,6 +70,10 @@ const NOME_B = Object.fromEntries([['solto', 'Solto'], ...BRACOS.map(([k, n]) =>
 for (const L of ['E', 'D']) for (const [k, v] of Object.entries(bracos[L])) { const o = {}; for (const parte of Object.keys(v)) o[parte] = peca(`braco-${L.toLowerCase()}-${k}-${parte}`); P['braco' + L][k] = o; P.nomes['braco' + L][k] = NOME_B[k]; }
 for (const k of Object.keys(rostos)) { P.olhos[k] = peca('olhos-' + k); P.boca[k] = peca('boca-' + k); P.nomes.olhos[k] = P.nomes.boca[k] = NOMES_EXP[k]; if (k !== 'oh') P.expressoes[k] = { nome: NOMES_EXP[k], olhos: k, boca: k }; }
 P.expressoes.oh = { nome: 'Oh', olhos: 'oh', boca: 'oh' };
+// "quase lip sync" (dona, 11/12/2026): o PSD não tem bocas de fala; a voz usa as que existem (som pequeno = a boca fechada da
+// expressão, "oh" no som redondo, aberta = animado) e cada emoção forte abre com a boca dela
+P.fala = {"pouco": "fechada", "redonda": "oh", "aberta": "animado", "grande": "animado", "dentes": "animado"};
+for (const [k, v] of Object.entries({"animado": {"pouco": "oh"}, "entediado": {"aberta": "preocupado", "grande": "preocupado", "dentes": "entediado"}, "preocupado": {"pouco": "oh", "aberta": "preocupado", "grande": "preocupado", "dentes": "preocupado"}, "chocado": {"aberta": "oh", "grande": "oh", "dentes": "oh"}, "bravo": {"pouco": "fechada", "aberta": "preocupado", "grande": "preocupado", "dentes": "bravo"}})) P.expressoes[k].fala = v; // emoção de boca aberta: o som pequeno vira "oh" para a boca mexer
 // poses: os dois braços juntos (como no PSD) e cada gesto num braço só, com o outro solto
 const larga = p => ['bracoD', 'bracoE'].flatMap(b => Object.values(P[b][p[b]] || {})).some(q => q.x < -350 || q.x + q.w > 350);
 const pose = (k, o) => { if (larga(o)) o.larga = true; P.poses[k] = o; };

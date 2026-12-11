@@ -17,6 +17,8 @@ JSON. Tempos em segundos; posições em pixels do vídeo (1080x1920). `conferir(
 | poses[] | id, t, pose, quem, olhos? — vale até a próxima |
 | expressoes[] | id, t, expressao, quem — vale até a próxima; manda na pose |
 | bocas[] | id, t, forma, quem — só aparecem com bocaFala |
+
+Limpar a voz (`limparVoz`): o trecho da voz vira um pedaço por fala (janela de 10 ms, fala = até 36 dB abaixo do forte da voz, pedaço menor que 50 ms = clique, pausa menor que 0,25 s fica). O arquivo continua inteiro: só mudam `corte` e `duracao`.
 | camera[] | id, t, zoom, x?, y? — corte seco; vale até o próximo; o primeiro é em 0 |
 | legendas[] | id, t, fim, texto, quem — desenhadas em maiúsculas, brancas com contorno preto |
 | palavras[] | id, t, fim, texto, quem — a transcrição, palavra por palavra. `transcrever` e `mudarPalavra` refazem as legendas de quem fala (até 3 palavras; quebra na pontuação e em pausa de 0,35 s) |
@@ -41,6 +43,7 @@ Unidade própria: pés em y = 0, para cima é negativo. Cada peça: `arq, x, y, 
 - `poses`: `nome, bracoD, bracoE, giro?, olhos?, boca?, uso, lado, larga?`. Poses salvas no camarim de testes ficam só no navegador (`Guarda.minhasPoses`, chave `poses:<id>`), com `minha: true` e uso `manual`. `uso`: calma (fim), fala (escolhida pela voz), forte (pico), manual. `larga`: braço aberto, não entra sozinha no close.
 
 - `expressoes`: `nome` e quais `olhos`, `boca`, `sobrancelhas`, `rosto` usar. `base`: o rosto de descanso. `pisca`: olhos da piscada.
+- `fala` (opcional): para personagem sem bocas de fala, diz qual boca vale para cada forma da voz (`pouco`, `aberta`, `grande`, `redonda`, `dentes`); `"fechada"` = a boca da expressão. Uma expressão pode ter a sua `fala`, que manda. Com `fala`, a boca anda quadro a quadro na frase: cada boca fica 2 quadros ou mais e, com voz, não para mais de 6.
 - `pupilas` (opcional): lista de peças; andam dentro do branco do olho atual conforme `olhar {x, y}` (de -1 a 1) e nunca saem dele.
 - `rosto`: rosto inteiro. `corpos` + `pose.corpo`: pose inteira num desenho só. `nomes`: nome mostrado de cada desenho.
 

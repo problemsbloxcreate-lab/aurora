@@ -38,6 +38,13 @@
  "pisca": {
   "fechado": "oh"
  },
+ "fala": {
+  "pouco": "fechada",
+  "redonda": "oh",
+  "aberta": "animado",
+  "grande": "animado",
+  "dentes": "animado"
+ },
  "pecas": {
   "capa": {
    "arq": "peca-capa.png",
@@ -299,27 +306,52 @@
   "animado": {
    "nome": "Animado",
    "olhos": "animado",
-   "boca": "animado"
+   "boca": "animado",
+   "fala": {
+    "pouco": "oh"
+   }
   },
   "entediado": {
    "nome": "Entediado",
    "olhos": "entediado",
-   "boca": "entediado"
+   "boca": "entediado",
+   "fala": {
+    "aberta": "preocupado",
+    "grande": "preocupado",
+    "dentes": "entediado"
+   }
   },
   "preocupado": {
    "nome": "Preocupado",
    "olhos": "preocupado",
-   "boca": "preocupado"
+   "boca": "preocupado",
+   "fala": {
+    "pouco": "oh",
+    "aberta": "preocupado",
+    "grande": "preocupado",
+    "dentes": "preocupado"
+   }
   },
   "chocado": {
    "nome": "Chocado",
    "olhos": "chocado",
-   "boca": "chocado"
+   "boca": "chocado",
+   "fala": {
+    "aberta": "oh",
+    "grande": "oh",
+    "dentes": "oh"
+   }
   },
   "bravo": {
    "nome": "Bravo",
    "olhos": "bravo",
-   "boca": "bravo"
+   "boca": "bravo",
+   "fala": {
+    "pouco": "fechada",
+    "aberta": "preocupado",
+    "grande": "preocupado",
+    "dentes": "bravo"
+   }
   },
   "oh": {
    "nome": "Oh",

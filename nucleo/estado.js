@@ -18,6 +18,31 @@ export function piscada(t, semente = 0) {
 // a voz pede uma forma; se o desenho não tem, vale a mais parecida (ex.: PSD com 'meio-aberta' e 'o')
 const PARECIDA = { pouco: ['pouco', 'meio-aberta', 'meio', 'aberta'], aberta: ['aberta', 'meio-aberta'], grande: ['grande', 'aberta'], redonda: ['redonda', 'o', 'u', 'aberta'], dentes: ['dentes', 'e', 'pouco', 'meio-aberta', 'aberta'] };
 export const parecida = (bocas, f) => (PARECIDA[f] || [f]).find(n => bocas?.[n]) || null;
+// um "quase lip sync" com as bocas que o desenho já tem (dona, 11/12/2026): `fala` do personagem (e da expressão, que manda) diz qual boca
+// vale para cada forma da voz; sem isso, a mais parecida pelo nome
+const bocaDaFala = (P, X, f) => { const n = X.fala?.[f] || P.fala?.[f]; return n === 'fechada' ? null : n && P.boca?.[n] ? n : parecida(P.boca, f); }; // 'fechada' = a boca da expressão
+// Boca falando, quadro a quadro desde o começo da frase (a conta continua pura: só depende do projeto e de t). Regras do Livro:
+// cada boca fica 2 quadros ou mais e, com voz, a mesma boca não para mais de 6 quadros (troca pela fechada da emoção ou pela aberta).
+const Q = 1 / 30;
+function bocaFalando(proj, P, eu, t) {
+  const minha = x => (x.quem ?? proj.elenco[0].id) === eu, bocas = proj.bocas.filter(minha), exps = (proj.expressoes || []).filter(minha), poses = proj.poses.filter(minha);
+  const crua = u => { // a boca de um instante, sem as regras: [boca, fechada da emoção, fala?]
+    const ex = ultimo(exps, u), X = P.expressoes?.[ex?.expressao] || {}, pose = P.poses[ultimo(poses, u)?.pose] || P.poses[P.padrao] || {}, fechada = X.boca || pose.boca || P.base?.boca || null;
+    const f = ultimo(bocas, u)?.forma || 'fechada', aberta = f !== 'fechada' && bocaDaFala(P, X, f);
+    return [aberta || fechada, fechada, f !== 'fechada', X];
+  };
+  const agora = ultimo(bocas, t); if (!agora || agora.forma === 'fechada') return crua(t)[0];
+  const ini = bocas.filter(x => x.forma === 'fechada' && x.t <= t + 1e-6).reduce((m, x) => Math.max(m, x.t), 0), n = Math.round((t - ini) / Q);
+  let atual = null, segura = 0, parada = 0;
+  for (let k = Math.max(0, n - 300); k <= n; k++) {
+    const [b, fechada, fala, X] = crua(ini + k * Q); let nova = b;
+    if (atual !== null && nova !== atual && segura < 2) nova = atual; // cada boca fica 2 quadros ou mais
+    parada = nova === atual ? parada + 1 : 1;
+    if (fala && parada > 6) { const outra = nova === fechada ? [bocaDaFala(P, X, 'aberta'), bocaDaFala(P, X, 'redonda')].find(x => x && x !== nova) : fechada; if (outra && outra !== nova) { nova = outra; parada = 1; } }
+    segura = nova === atual ? segura + 1 : 1; atual = nova;
+  }
+  return atual;
+}
 export function estado(proj, personagens, t) {
   const dono = x => x.quem ?? proj.elenco[0].id, cam = ultimo(proj.camera, t), leg = proj.opcoes.legendas === false ? null : proj.legendas.findLast(l => l.t <= t + 1e-6 && t < l.fim);
   const elenco = proj.elenco.map((e, i) => {
@@ -35,7 +60,7 @@ export function estado(proj, personagens, t) {
     return {
       id: e.id, personagem: e.personagem, x: e.x, y: e.y, escala: e.escala, pose: poseId, olhos,
       sobrancelhas: ev?.sobrancelhas || acha('sobrancelhas'), rosto: acha('rosto'),
-      boca: proj.opcoes.bocaFala && forma !== 'fechada' && parecida(P.boca, forma) || acha('boca'), sx, sy, giro: (pose.giro || 0) * u,
+      boca: proj.opcoes.bocaFala && forma !== 'fechada' && (P.fala ? bocaFalando(proj, P, e.id, t) : bocaDaFala(P, X, forma)) || acha('boca'), sx, sy, giro: (pose.giro || 0) * u,
     };
   });
   // imagens e vídeos da V4: tl = o tempo dentro do arquivo (vídeo)
