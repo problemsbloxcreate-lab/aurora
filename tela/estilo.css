@@ -376,3 +376,19 @@ dialog{position:relative}
 .pc-ponte{flex:1;display:flex;min-height:0;overflow:auto}
 dialog.ponte{width:min(640px,94vw);padding:8px 20px}dialog.ponte .pg{padding:16px 0;width:100%}
 .cd .th em.pc-tipo{left:8px;right:auto;width:auto;bottom:8px}
+/* PALCO 3D no jeito do Blender: palco com gizmo e botões de navegar à direita, caixa de ferramentas à esquerda, painel de objetos e Item, barra de status */
+.pc-palco.b3{display:flex}.b3-area{flex:1;position:relative;min-width:0;background:#393939}
+.b3-info{position:absolute;left:58px;top:10px;display:grid;gap:1px;color:#e6e6e6;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}.b3-info b{font-weight:600}.b3-info span{color:#bdbdbd}
+.b3-giz{position:absolute;right:12px;top:10px;width:88px;height:88px;cursor:grab;user-select:none}.b3-giz-f{fill:rgba(255,255,255,0);transition:fill .15s}.b3-giz:hover .b3-giz-f{fill:rgba(255,255,255,.08)}.b3-giz circle[data-e]{cursor:pointer}
+.b3-nav{position:absolute;right:38px;top:104px;display:grid;gap:6px}.b3-nb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(30,30,30,.55);color:#dcdcdc}.b3-nb:hover{background:rgba(60,60,60,.85);color:#fff}
+.b3-ferr{position:absolute;left:10px;top:10px;display:grid;gap:2px;padding:3px;border-radius:8px;background:rgba(30,30,30,.7)}.b3-ferr button{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:#dcdcdc}.b3-ferr button:hover{background:#4a4a4a;color:#fff}.b3-ferr button:first-child{background:var(--ac);color:var(--act,#002235)}
+.b3-status{position:absolute;left:0;right:0;bottom:0;height:26px;display:flex;align-items:center;gap:14px;padding:0 12px;background:rgba(24,24,24,.86);color:#cfcfcf;font-size:11.5px;white-space:nowrap;overflow:hidden}.b3-status b{color:#fff;font-weight:600}
+.b3-lado{width:264px;flex:none;display:flex;flex-direction:column;background:var(--f2);border-left:1px solid var(--l);min-height:0}
+.b3-cab{display:flex;align-items:center;justify-content:space-between;padding:9px 12px 7px;font-size:12px;border-bottom:1px solid var(--l)}
+.b3-lista{flex:1;min-height:90px;overflow:auto;padding:4px}.b3-ob{display:flex;align-items:center;gap:7px;height:26px;padding:0 4px 0 8px;border-radius:6px;font-size:12px;color:var(--t2);cursor:default}.b3-ob span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.b3-ob:hover{background:var(--f3)}
+.b3-ob.on{background:var(--acs);color:var(--ac)}.b3-ob.esc span{opacity:.45}.b3-olho{width:22px;height:22px;display:grid;place-items:center;border-radius:5px;color:var(--t3)}.b3-olho:hover{background:var(--f4);color:var(--t)}
+.b3-item{padding:10px 12px;display:grid;gap:6px;max-height:46%;overflow:auto}.b3-item h4{margin:0 0 2px;font-size:13px}.b3-l{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
+.b3-trio{display:grid;gap:4px}.b3-trio label{display:flex;align-items:center;gap:6px}.b3-trio label span{width:12px;font-weight:700;font-size:12px}.b3-trio .campo{height:26px;padding:0 8px;font-size:12px;font-variant-numeric:tabular-nums}.b3-trio em{font-style:normal;font-size:11px;color:var(--t3);width:12px}
+.b3-pe{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--l)}.b3-pe .bt:first-child{flex:1;justify-content:center}
+.pc-bar.sujo b::after{content:' •';color:var(--local)}
+.lb-ca{width:20px;height:20px;display:inline-grid;flex:none}.lb-ca svg{width:20px;height:20px}.lb-cx h3{display:flex;align-items:center;gap:8px}

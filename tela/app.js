@@ -46,20 +46,21 @@ const vozA = () => S?.p.audios.find(a => a.faixa === 'voz');
 const fmtNum = v => v.toFixed(1).replace('.', ',').replace('-', '−'), fmtDb = v => (v > 0 ? '+' : '') + fmtNum(v) + ' dB';
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 
-const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha }), Palcos = ligarPalcos({ $, el, ic, aviso, tenta, janela, fecha, Cen });
+const Cen = ligarCenarios({ $, el, aviso, tenta, janela, fecha }), Palcos = ligarPalcos({ $, el, ic, aviso, tenta, janela, fecha, Cen, Guarda });
 
 // ---------- coluna dos programas ----------
 // cores do Estúdio (estudio-icones.js): fundo escuro, borda fina e letras na cor; Ca e Ef pela regra de ícone novo (a cor sai do nome)
 let recente = null; // o último projeto mexido: o Editor da coluna mostra a miniatura dele mesmo sem projeto aberto
 const achaRecente = async () => { recente = (await Guarda.projetos()).sort((a, b) => b.p.mudadoEm - a.p.mudadoEm)[0] || null; pintaTrilho(); };
 
+const CORES_APP = { ca: { letras: 'Ca', fg: '#ffb3b3', bg: '#330a0a', bg2: '#c41e1e' }, pa: { letras: 'Pa', fg: '#b3ffd9', bg: '#06291a', bg2: '#0a9c5a' }, ef: { desenho: ESTRELAS, fg: '#fff2a8', bg: '#332700', bg2: '#c49a00' } };
 function pintaTrilho() {
   const item = (v, icone, nome, dica = nome, f) => el('button', { className: 'tr' + (aba === v ? ' on' : ''), ...(f ? { onclick: f } : { 'data-ir': v }), title: dica, 'aria-current': aba === v ? 'page' : 'false' }, icone, el('span', { textContent: nome }));
   const au = el('span', { className: 'tr-au' }, el('span', { className: 'tr-ic ic', 'data-estudio-icone': 'au' }, el('span', { textContent: NOMES.sigla })), el('i', { className: 'selo', textContent: NOMES.selo })); const app = o => { const s = el('span', { className: 'tr-ic app' }); s.innerHTML = iconeApp(o); return s; };
   const mini = S ? ultimaMiniatura : null, ed = mini ? el('span', { className: 'tr-ic ed', style: `background-image:url("${mini}")` }) : el('span', { className: 'tr-ic ed sem' }, ic('editor', 18));
   const dicaEd = S ? `${NOMES.editor} · ${S.p.nome}` : 'Nova animação';
-  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', app({ letras: 'Ca', fg: '#ffb3b3', bg: '#330a0a', bg2: '#c41e1e' }), NOMES.poses),
-    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', app({ letras: 'Pa', fg: '#b3ffd9', bg: '#06291a', bg2: '#0a9c5a' }), NOMES.cenarios), item('efeitos', app({ desenho: ESTRELAS, fg: '#fff2a8', bg: '#332700', bg2: '#c49a00' }), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
+  $('#trilho').replaceChildren(item('inicio', au, NOMES.curto, `${NOMES.programa} (${NOMES.selo}) · ${NOMES.inicio}`), item('poses', app(CORES_APP.ca), NOMES.poses),
+    Object.assign(item('editor', ed, NOMES.editor, dicaEd, S ? null : tenta(editorNovo)), { className: 'tr' + (aba === 'editor' ? ' on' : '') + (S ? '' : ' apagado') }), item('cenarios', app(CORES_APP.pa), NOMES.cenarios), item('efeitos', app(CORES_APP.ef), NOMES.efeitos), el('div', { className: 'esp' }), el('button', { className: 'tr pe', title: 'Atalhos (?)', onclick: atalhos }, el('span', { className: 'tr-ic at' }, ic('teclado', 20)), el('span', { textContent: 'Atalhos' })));
 }
 // painel pela direita (Sistema Celeste): título, X vermelho redondo no topo, entra da direita
 function painelD(titulo, ...corpo) {
@@ -576,7 +577,7 @@ const menuExportar = e => { const r = e.currentTarget.getBoundingClientRect(); m
 
 // ---------- começo ----------
 document.title = `${NOMES.programa} · ${NOMES.estudio}`; $$('[data-nome]').forEach(e => { e.textContent = NOMES[e.dataset.nome]; });
-poeIcones(); poeTocar(false);
+poeIcones(); poeTocar(false); $('#lb-ca').innerHTML = iconeApp(CORES_APP.ca);
 document.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) tenta(async () => ir(b.dataset.ir))(); if (e.target.closest('[data-voz]')) $('#arq-voz').click(); });
 $('#arq-voz').onchange = tenta(async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await porVoz(f); });
 const pal = $('.pal'); pal.ondragover = e => { e.preventDefault(); pal.classList.add('solta'); }; pal.ondragleave = () => pal.classList.remove('solta');
