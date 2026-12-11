@@ -35,6 +35,11 @@ const tenta = f => async (...a) => { try { return await f(...a); } catch (e) { i
 function janela(titulo, corpo, botoes) { const d = $('#janela'); d.classList.remove('larga'); d.replaceChildren(el('h2', { textContent: titulo }), ...corpo, el('div', { className: 'pe' }, ...botoes)); d.showModal(); return d; }
 const fecha = () => $('#janela').close();
 const tc = v => { const f = S?.p.fps || 30, q = Math.round(v * f), s = Math.floor(q / f); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}:${String(q % f).padStart(2, '0')}`; }; // código de tempo mm:ss:quadro, como no Premiere
+const tcL = v => { const f = S?.p.fps || 30, q = Math.round(v * f), s = Math.floor(q / f), d = n => String(n).padStart(2, '0'); return `${d(Math.floor(s / 3600))}:${d(Math.floor(s / 60) % 60)}:${d(s % 60)}:${d(q % f)}`; };
+const contaQ = v => { const f = S.p.fps, q = Math.round(v * f), Q = Math.max(1, Math.round(duracao(S.p) * f)), s = Math.floor(q / f); return `${Math.min(q + 1, Q)} / ${Q} · ${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+// prévia: velocidade, repetir e volume (só neste computador; o vídeo exportado sai em 1x)
+let vel = +(localStorage.getItem('aurora-vel') || 1) || 1, repete = localStorage.getItem('aurora-loop') === '1', ferr = 'sel';
+const travas = new Set(JSON.parse(localStorage.getItem('aurora-travas') || '[]')); // faixas travadas da linha do tempo
 const vozA = () => S?.p.audios.find(a => a.faixa === 'voz');
 const fmtNum = v => v.toFixed(1).replace('.', ',').replace('-', '−'), fmtDb = v => (v > 0 ? '+' : '') + fmtNum(v) + ' dB';
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
@@ -211,9 +216,9 @@ async function porVoz(f) {
 let toca = null;
 function tocar() {
   if (toca) return parar(); ctxAudio.resume(); if (t >= duracao(S.p) - .05) t = 0;
-  const ini = ctxAudio.currentTime + .05, t0 = t, m = montaMistura(ctxAudio, S.p, sons, mestre, t0, ini);
+  const ini = ctxAudio.currentTime + .05, t0 = t, m = montaMistura(ctxAudio, S.p, sons, mestre, t0, ini, vel);
   toca = { nos: m.fontes, med: Object.fromEntries(Som.FAIXAS.map(f => { const a = ctxAudio.createAnalyser(); a.fftSize = 2048; m.faixas[f].connect(a); return [f, a]; })), faixas: m.faixas }; poeTocar(true); const eu = toca, atraso = ctxAudio.outputLatency || 0;
-  const passo = () => { if (toca !== eu) return; t = Math.max(t0, t0 + ctxAudio.currentTime - ini - atraso); if (t >= duracao(S.p)) { t = duracao(S.p); parar(); } pintaTempo(); if (toca === eu) requestAnimationFrame(passo); }; requestAnimationFrame(passo);
+  const passo = () => { if (toca !== eu) return; t = Math.max(t0, t0 + (ctxAudio.currentTime - ini - atraso) * vel); if (t >= duracao(S.p)) { t = duracao(S.p); parar(); if (repete) { t = 0; tocar(); return; } } pintaTempo(); if (toca === eu) requestAnimationFrame(passo); }; requestAnimationFrame(passo);
 }
 // ---------- player de tela cheia (só a prévia, como o do YouTube) ----------
 const ganho = ctxAudio.createGain(); ganho.connect(ctxAudio.destination);
@@ -224,7 +229,7 @@ const medeK = ctxAudio.createAnalyser(); medeK.fftSize = 32768; { const a = ctxA
 const vaiPara = (v, continuar) => { parar(); t = Math.min(duracao(S.p), Math.max(0, v)); pintaTempo(); if (continuar) tocar(); };
 const Pl = ligarPlayer({ pal: $('.pal'), canvas: $('#palco'), el, ganho, tam: () => [S?.p.largura || 1080, S?.p.altura || 1920], tocar: () => tocar(), tocando: () => !!toca, tempo: () => t, vai: vaiPara, dur: () => duracao(S.p), fps: () => S.p.fps, repinta: () => pintaTempo(), titulo: () => S?.p.nome || '', previa: (c, v) => { if (S) quadro(c.getContext('2d'), S.p, personagens, estado(S.p, personagens, v), Midia.recursos); } });
 function parar() { Midia.pausa(); if (!toca) return; for (const n of toca.nos) try { n.stop(); } catch { } toca = null; poeTocar(false); }
-function poeTocar(on) { const b = $('#tocar'); b.replaceChildren(ic(on ? 'pausa' : 'tocar', 16)); b.ariaLabel = on ? 'Parar' : 'Tocar'; }
+function poeTocar(on) { for (const b of [$('#tocar'), $('#tl-tocar')]) { b.replaceChildren(ic(on ? 'pausa' : 'tocar', 16)); b.ariaLabel = on ? 'Parar' : 'Tocar'; } }
 
 // ---------- poses ----------
 const obtem = async id => { if (id === 'problems') return Poses.comMinhas(await carregarPersonagem(id)); const r = await Guarda.personagem(id); if (!r) throw Error('o personagem deste projeto não está neste computador'); return Poses.comMinhas(await montarImportado(r)); };
@@ -232,7 +237,7 @@ Poses.liga({ $, el, tenta, aviso, janela, fecha, personagens, obtem, adm: () => 
 const { cartaoPose, rotulo } = Poses, pintaPoses = tenta(Poses.pinta);
 
 // ---------- música e efeitos (A2 e A3) ----------
-const FX = { voz: ['A1', 'Voz', '#358a5a', 'voz'], musica: ['A2', 'Música', '#2c7d86', 'musica'], efeitos: ['A3', 'Efeitos', '#94692e', 'efeito'] };
+const FX = { voz: ['A1', 'Voz', '#25a184', 'voz'], musica: ['A2', 'Música', '#22948a', 'musica'], efeitos: ['A3', 'Efeitos', '#2b9c7a', 'efeito'] };
 const nivelVoz = () => { const v = vozA(), s = v && sons[v.arquivo]; return s ? Som.nivel(s.amostras, s.taxa) + (v.db || 0) : NaN; };
 const autoDb = (faixa, arquivo) => Som.volumeAuto(faixa, sons[arquivo], nivelVoz());
 async function porSom(f, faixa, inicio) {
@@ -249,7 +254,7 @@ let somPara = 'musica'; const escolheSom = fx => { somPara = fx; $('#arq-som').c
 function ondaDe(a, w, cor) {
   const c = el('canvas', { width: Math.max(1, Math.min(8000, Math.ceil(w))), height: 36 }), x = c.getContext('2d'), s = sons[a.arquivo]; if (!s) return c;
   const am = s.amostras, de = Math.floor((a.corte || 0) * s.taxa), n = Math.max(1, Math.floor(a.duracao * s.taxa)), q = n / c.width;
-  x.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 0; i < c.width; i++) { let m = 0; const o = de + Math.floor(i * q); for (let k = 0; k < q; k += 8) m = Math.max(m, Math.abs(am[o + k] || 0)); m = Math.min(1, m); x.fillRect(i, 20 - m * 14, 1, Math.max(1, m * 28)); }
+  x.fillStyle = 'rgba(214,255,240,.85)'; for (let i = 0; i < c.width; i++) { let m = 0; const o = de + Math.floor(i * q); for (let k = 0; k < q; k += 8) m = Math.max(m, Math.abs(am[o + k] || 0)); m = Math.min(1, m); x.fillRect(i, 24 - m * 11, 1, Math.max(1, m * 22)); }
   return c;
 }
 function arrastaSom(e, b, a, lista = 'audios') {
@@ -346,7 +351,7 @@ const item = () => sel && S.p[sel.lista].find(x => x.id === sel.id);
 const px = s => s * escala, poseAgora = () => S.p.poses.findLast(x => x.t <= t + 1e-6);
 function pintaEditor() {
   if (!S || aba !== 'editor') return; const p = S.p, P = personagens[p.elenco[0].personagem], tem = !!vozA();
-  $('#vazio').hidden = !!tem; $('#montar').hidden = !tem; $$('[data-voz]').forEach(b => { if (b.closest('.tl')) b.textContent = tem ? 'Trocar voz' : 'Escolher áudio'; }); $('#desfaz').disabled = !S.atras.length; $('#refaz').disabled = !S.frente.length; if (document.activeElement !== $('#proj-nome')) $('#proj-nome').value = p.nome;
+  $('#vazio').hidden = !!tem; $('#montar').disabled = !tem; $('#tl-leg').disabled = !tem; $('#desfaz').disabled = !S.atras.length; $('#refaz').disabled = !S.frente.length; if (document.activeElement !== $('#proj-nome')) $('#proj-nome').value = p.nome;
   $('#total').textContent = tc(duracao(p)); $('#tl-nome').textContent = p.nome; pintaRapidas(P); pintaFaixas(); pintaLado(P); pintaTrans(); pintaMidia(); pintaAudio(); pintaTempo();
 }
 let rapPose, rapChave = '', filtroE = 'todas';
@@ -362,7 +367,7 @@ function pintaRapidas(P) {
 }
 const poseAtual = P => poseAgora()?.pose || P.padrao;
 const usaPose = tenta(async id => { const x = sel?.lista === 'poses' && item(); if (x) S.faz('mudarPose', { id: x.id, pose: id, olhos: '' }); else S.faz('pose', { t: +t.toFixed(4), pose: id }); });
-const CORES = { legendas: '#8e6fd8', camera: '#5f7187', poses: '#3d7bd9', expressoes: '#2f9e8f', imagens: '#3a6db5' }; // cores dos blocos, no jeito do Final Cut
+const CORES = { legendas: '#b9a8f2', camera: '#8b93c9', poses: '#9aa3ea', expressoes: '#a49bd8', imagens: '#9aa3ea' }; // cores dos blocos, no jeito do Final Cut
 const minisPose = new Map();
 function miniPose(P, tipo, k) { const ch = [P.id, tipo, k].join('|'); if (minisPose.has(ch)) return minisPose.get(ch); const c = el('canvas', { width: 64, height: 64 });
   try { if (tipo === 'poses') Poses.recorte(c, P, Poses.daPose(P, k), { x: -700, y: -P.altura * 1.02, w: 1400, h: P.altura * 1.04 }); else Poses.recorte(c, P, Poses.daPose(P, P.padrao, k), Poses.caixaRosto(P)); } catch { }
@@ -377,30 +382,36 @@ function menuBloco(e, lista, x) {
 }
 function regua(W, T) {
   const r = el('div', { className: 'r', onpointerdown: e => { sel = null; busca(e); } }); r.style.width = W + 'px';
-  const passo = escala >= 160 ? .5 : escala >= 70 ? 1 : escala >= 40 ? 2 : 5, f = S.p.fps;
-  for (let s = 0; px(s) <= W; s += passo / 5) { const g = Math.abs(s / passo - Math.round(s / passo)) < 1e-6, i = el('i', { className: g ? 'g' : '' }); i.style.left = px(s) + 'px'; r.append(i); if (g) { const b = el('b', { textContent: tc(s).slice(0, 5) }); b.style.left = px(s) + 'px'; r.append(b); } }
-  return el('div', { className: 'regua' }, el('div', { className: 'n', textContent: tc(T) + ' total' }), r);
+  const passo = escala >= 160 ? 1 : escala >= 70 ? 2 : escala >= 40 ? 5 : 10, fim = el('i', { className: 'trab' }); fim.style.width = px(T) + 'px'; r.append(fim);
+  for (let s = 0; px(s) <= W; s += passo / 5) { const g = Math.abs(s / passo - Math.round(s / passo)) < 1e-6, i = el('i', { className: g ? 'g' : '' }); i.style.left = px(s) + 'px'; r.append(i); if (g) { const b = el('b', { textContent: tcL(s) }); b.style.left = px(s) + 'px'; r.append(b); } }
+  return el('div', { className: 'regua' }, el('div', { className: 'n' }, el('b', { className: 'tc', id: 'tempo', textContent: tcL(t) }), el('span', { className: 'fraco', textContent: tcL(T) + ' total' })), r);
 }
 function pintaFaixas() {
   const p = S.p, d = duracao(p) + 1, W = Math.max(px(d), 300), P = personagens[p.elenco[0].personagem], T = duracao(p);
-  const bloco = (lista, x, fimT, cor, txt) => { const b = el('button', { className: 'cl' + (sel?.id === x.id ? ' sel' : ''), textContent: txt, title: txt }); b.style.cssText = `left:${px(x.t)}px;width:${Math.max(4, px(fimT - x.t) - 2)}px;background:${cor}`; b.addEventListener('pointerdown', e => arrasta(e, b, lista, x)); b.addEventListener('contextmenu', e => menuBloco(e, lista, x)); if (lista === 'poses' || lista === 'expressoes') b.prepend(el('img', { className: 'mi', src: miniPose(P, lista, lista === 'poses' ? x.pose : x.expressao), alt: '' })); return b; };
-  const cab = (cod, nome, icone, ...extra) => el('div', { className: 'n' }, el('b', { textContent: cod }), ic(icone, 14), el('span', { className: 'nm', textContent: nome }), ...extra);
-  const faixa = (tipo, cabeca, ...f) => { const tr = el('div', { className: 'p', onpointerdown: e => { if (e.target.closest('.cl')) return; sel = null; busca(e); } }, ...f); tr.style.width = W + 'px'; return el('div', { className: 'fx ' + tipo }, cabeca, tr); };
+  const bloco = (lista, x, fimT, cor, txt) => { const b = el('button', { className: 'cl' + (sel?.id === x.id ? ' sel' : ''), textContent: txt, title: txt }); b.style.cssText = `left:${px(x.t)}px;width:${Math.max(4, px(fimT - x.t) - 2)}px;--cor:${cor}`; b.addEventListener('pointerdown', e => lamina(e, lista, x) || arrasta(e, b, lista, x)); b.addEventListener('contextmenu', e => menuBloco(e, lista, x)); if (lista === 'poses' || lista === 'expressoes') b.prepend(el('img', { className: 'mi', src: miniPose(P, lista, lista === 'poses' ? x.pose : x.expressao), alt: '' })); return b; };
+  const cab = (cod, nome, icone, ...extra) => el('div', { className: 'n' }, el('b', { textContent: cod }), trava(cod), ...extra.filter(x => x?.classList?.contains('ms') || x?.dataset?.olho), el('span', { className: 'nm', textContent: nome }), ...extra.filter(x => x && !x.classList?.contains('ms') && !x.dataset?.olho));
+  const faixa = (tipo, cabeca, ...f) => { const cod = cabeca.firstChild.textContent, tr = el('div', { className: 'p', onpointerdown: e => { if (e.target.closest('.cl')) return; sel = null; busca(e); } }, ...f); tr.style.width = W + 'px'; return el('div', { className: 'fx ' + tipo + (travas.has(cod) ? ' trava' : '') }, cabeca, tr); };
   const seg = (lista, txt) => p[lista].map((x, i) => bloco(lista, x, p[lista][i + 1]?.t ?? T, CORES[lista], txt(x)));
-  const ondas = p.audios.filter(a => a.faixa === 'voz').map(a => { const c = el('canvas', { width: Math.min(8000, Math.ceil(px(a.duracao))), height: 44 }), x = c.getContext('2d'), am = sons[a.arquivo].amostras, n = c.width; c.style.cssText = `left:${px(a.inicio)}px;width:${px(a.duracao)}px;background:${VOZ_COR};border-radius:4px;inset-block:3px;height:38px;border:1px solid rgba(0,0,0,.35)`; x.fillStyle = 'rgba(10,30,18,.55)'; for (let i = 0; i < n; i++) { let m = 0; const q = Math.floor(am.length / n), o = Math.floor(i * am.length / n); for (let k = 0; k < q; k += 8) m = Math.max(m, Math.abs(am[o + k])); x.fillRect(i, 22 - m * 20, 1, Math.max(1, m * 40)); } return c; });
-  const clipe = a => { const w = px(a.duracao), b = el('div', { className: 'cl cs' + (sel?.id === a.id ? ' sel' : ''), title: `${a.nome} · ${fmtDb(a.db || 0)}` }, ondaDe(a, w), el('span', { textContent: a.nome }), el('i', { className: 'pe-e', title: 'Aparar o começo' }), el('i', { className: 'pe-d', title: 'Aparar o fim' })); b.style.cssText = `left:${px(a.inicio)}px;width:${Math.max(4, w - 2)}px;background:${FX[a.faixa][2]}`; b.addEventListener('pointerdown', e => arrastaSom(e, b, a)); b.addEventListener('contextmenu', e => menuBloco(e, 'audios', a)); return b; };
+  const clipe = a => { const w = px(a.duracao), b = el('div', { className: 'cl cs' + (a.faixa === 'voz' ? ' fixo' : '') + (sel?.id === a.id ? ' sel' : ''), title: `${FX[a.faixa][1]} · ${a.nome} · ${fmtDb(a.db || 0)}` }, ondaDe(a, w), el('span', { textContent: `${FX[a.faixa][1]} · ${a.nome}` }), el('i', { className: 'pe-e', title: 'Aparar o começo' }), el('i', { className: 'pe-d', title: 'Aparar o fim' })); b.style.cssText = `left:${px(a.inicio)}px;width:${Math.max(4, w - 2)}px;background:${FX[a.faixa][2]}`; b.addEventListener('pointerdown', e => { if (lamina(e, 'audios', a)) return; if (a.faixa === 'voz') { if (e.button) return; e.stopPropagation(); sel = { lista: 'audios', id: a.id }; busca({ ...e, currentTarget: b.parentNode, clientX: e.clientX }); return; } arrastaSom(e, b, a); }); b.addEventListener('contextmenu', e => menuBloco(e, 'audios', a)); return b; };
   const clipeIm = x => { const m = midiaDe(x.midia), w = px(x.duracao), b = el('div', { className: 'cl ci' + (sel?.id === x.id ? ' sel' : ''), title: `${m.nome}${x.frente ? ' · na frente do personagem' : ''}` }, el('span', {}, ic(IC_MIDIA[m.tipo], 12), m.nome), el('i', { className: 'pe-e', title: 'Aparar o começo' }), el('i', { className: 'pe-d', title: 'Aparar o fim' }));
-    b.style.cssText = `left:${px(x.inicio)}px;width:${Math.max(4, w - 2)}px;--mini:url(${Midia.minis[m.arquivo] || ''})`; b.addEventListener('pointerdown', e => arrastaSom(e, b, x, 'imagens')); b.addEventListener('contextmenu', e => menuBloco(e, 'imagens', x)); return b; };
+    b.style.cssText = `left:${px(x.inicio)}px;width:${Math.max(4, w - 2)}px;--mini:url(${Midia.minis[m.arquivo] || ''})`; b.addEventListener('pointerdown', e => lamina(e, 'imagens', x) || arrastaSom(e, b, x, 'imagens')); b.addEventListener('contextmenu', e => menuBloco(e, 'imagens', x)); return b; };
   const ms = fx => ['mudo', 'solo'].map(k => el('button', { className: `ms ${k[0]}${p.mixer[fx][k] ? ' on' : ''}`, textContent: k === 'mudo' ? 'M' : 'S', title: k === 'mudo' ? 'Sem som' : 'Só esta faixa', ariaPressed: String(!!p.mixer[fx][k]), onclick: tenta(async () => S.faz('mixer', { faixa: fx, [k]: !p.mixer[fx][k] })) }));
-  const faixaSom = fx => { const [cod, nome, , icone] = FX[fx], r = faixa('aud fa', cab(cod, nome, icone, ...ms(fx), fx === 'voz' ? null : btIc(el, 'mais', fx === 'musica' ? 'Pôr música' : 'Pôr efeito na agulha', () => escolheSom(fx))), ...(fx === 'voz' ? ondas : p.audios.filter(a => a.faixa === fx).map(clipe))), tr = r.lastChild;
+  const faixaSom = fx => { const [cod, nome, , icone] = FX[fx], r = faixa('aud fa', cab(cod, nome, icone, ...ms(fx), fx === 'voz' ? null : btIc(el, 'mais', fx === 'musica' ? 'Pôr música' : 'Pôr efeito na agulha', () => escolheSom(fx))), ...p.audios.filter(a => a.faixa === fx).map(clipe)), tr = r.lastChild;
     r.classList.toggle('mudo', !Som.ganhoFaixa(p, fx)); if (fx === 'voz') return r;
     r.ondragover = e => { e.preventDefault(); r.classList.add('solta'); }; r.ondragleave = () => r.classList.remove('solta');
     r.ondrop = tenta(async e => { e.preventDefault(); e.stopPropagation(); r.classList.remove('solta'); const ini = (e.clientX - tr.getBoundingClientRect().left) / escala; for (const f of e.dataTransfer.files) await porSom(f, fx, ini); }); return r; };
   const leg = btIc(el, p.opcoes.legendas === false ? 'semSom' : 'olho', p.opcoes.legendas === false ? 'Legendas escondidas no vídeo' : 'Legendas à mostra no vídeo', tenta(async () => S.faz('opcao', { chave: 'legendas', valor: p.opcoes.legendas === false })));
-  if (p.opcoes.legendas === false) leg.replaceChildren(ic('x', 14));
+  if (p.opcoes.legendas === false) leg.replaceChildren(ic('x', 14)); leg.dataset.olho = '1';
   const f = $('#faixas'), rx = f.scrollLeft, ry = f.scrollTop, ag = el('i', { className: 'ag' }); 
-  f.replaceChildren(regua(W, T), faixa('leg', cab('L1', 'Legendas', 'legenda', leg), ...p.legendas.map(x => bloco('legendas', x, x.fim, CORES.legendas, x.texto))), faixa('vid im', cab('V4', 'Imagens', 'imagem', btIc(el, 'mais', 'Importar imagem ou vídeo', () => $('#arq-midia').click())), ...p.imagens.map(clipeIm)), faixa('vid', cab('V3', 'Câmera', 'camera'), ...seg('camera', x => nomeZoom(x.zoom))), faixa('vid', cab('V2', 'Poses', 'pose'), ...seg('poses', x => P.poses[x.pose]?.nome || x.pose)), faixa('vid', cab('V1', 'Expressão', 'rosto'), ...seg('expressoes', x => P.expressoes[x.expressao]?.nome || x.expressao)), faixaSom('voz'), faixaSom('musica'), faixaSom('efeitos'), ag); f.classList.toggle('sem-leg', p.opcoes.legendas === false); ag.style.height = f.scrollHeight + 'px'; f.scrollLeft = rx; f.scrollTop = ry;
+  f.replaceChildren(regua(W, T), faixa('leg', cab('V5', 'Legendas', 'legenda', leg), ...p.legendas.map(x => bloco('legendas', x, x.fim, CORES.legendas, x.texto))), faixa('vid im', cab('V4', 'Imagens', 'imagem', btIc(el, 'mais', 'Importar imagem ou vídeo', () => $('#arq-midia').click())), ...p.imagens.map(clipeIm)), faixa('vid', cab('V3', 'Câmera', 'camera'), ...seg('camera', x => nomeZoom(x.zoom))), faixa('vid', cab('V2', 'Poses', 'pose'), ...seg('poses', x => P.poses[x.pose]?.nome || x.pose)), faixa('vid', cab('V1', 'Expressão', 'rosto'), ...seg('expressoes', x => P.expressoes[x.expressao]?.nome || x.expressao)), faixaSom('voz'), faixaSom('musica'), faixaSom('efeitos'), ag); f.classList.toggle('sem-leg', p.opcoes.legendas === false); ag.style.height = f.scrollHeight + 'px'; f.scrollLeft = rx; f.scrollTop = ry;
 }
+/** Ferramenta lâmina: divide o bloco onde o clique caiu. Devolve true quando cuidou do clique. */
+function lamina(e, lista, x) {
+  if (ferr !== 'lamina' || e.button) return false; e.preventDefault(); e.stopPropagation(); if (lista === 'audios' && x.faixa === 'voz') { aviso('A voz não se divide.'); return true; }
+  const v = +((e.clientX - e.currentTarget.parentNode.getBoundingClientRect().left) / escala).toFixed(4); tenta(async () => S.faz('dividir', { lista, id: x.id, t: Math.round(v * S.p.fps) / S.p.fps }))(); return true;
+}
+const trava = cod => { const on = travas.has(cod); return el('button', { className: 'bi tv' + (on ? ' on' : ''), title: on ? 'Destravar a faixa' : 'Travar a faixa (nada mexe nela)', ariaPressed: String(on), onclick: () => { on ? travas.delete(cod) : travas.add(cod); localStorage.setItem('aurora-travas', JSON.stringify([...travas])); pintaFaixas(); pintaTempo(); } }, ic(on ? 'cadeado' : 'cadeadoAb', 14)); };
+const poeFerr = f => { ferr = f; $$('[data-ferr]').forEach(b => b.classList.toggle('on', b.dataset.ferr === f)); $('#faixas').dataset.ferr = f; };
 const ZOOMS = [['Aberto', .72], ['Médio', 1], ['Close', 1.45], ['Soco', 1.8]], nomeZoom = z => ZOOMS.find(x => x[1] === z)?.[0] || z.toFixed(2) + 'x';
 function busca(e) { parar(); const r = e.currentTarget.getBoundingClientRect(), vai = ev => { t = Math.min(duracao(S.p), Math.max(0, (ev.clientX - r.left) / escala)); pintaTempo(); }; vai(e); const solta = () => { removeEventListener('pointermove', vai); pintaEditor(); }; addEventListener('pointermove', vai); addEventListener('pointerup', solta, { once: true }); }
 function arrasta(e, b, lista, x) {
@@ -453,7 +464,7 @@ function seletorPers() {
 let listaPers = [];
 function janelaLegenda() { const ta = el('textarea', { className: 'campo', value: S.p.legendas.map(x => x.texto).join(' '), placeholder: 'Escreva aqui o que foi falado' }); janela('Legendas', [el('p', { textContent: 'O texto entra em blocos curtos nos trechos com voz. O tempo é aproximado: dá para arrastar depois. Refaz as poses e os cortes também.' }), ta], [el('button', { className: 'bt', textContent: 'Cancelar', onclick: fecha }), el('button', { className: 'bt p', textContent: 'Pôr legendas', onclick: tenta(async () => { S.faz('montarPelaVoz', { audio: vozA().id, texto: ta.value }); fecha(); }) })]); }
 function pintaTempo() {
-  if (!S || aba !== 'editor') return; { const s = estado(S.p, personagens, t); Midia.sincroniza(s, !!toca, () => { if (!toca) pintaTempo(); }); quadro($('#palco').getContext('2d'), S.p, personagens, s, Midia.recursos); } Pl.pinta(); $('#tempo').textContent = $('#tempo-m').textContent = tc(t); marcaPalavra(); pintaMedidores(); const ag = $('.ag'), f = $('#faixas'); if (!ag) return; const x = 150 + px(t); ag.style.left = x + 'px'; if (toca && (x > f.scrollLeft + f.clientWidth - 60 || x < f.scrollLeft + 150)) f.scrollLeft = x - 210;
+  if (!S || aba !== 'editor') return; { const s = estado(S.p, personagens, t); Midia.sincroniza(s, !!toca, () => { if (!toca) pintaTempo(); }); quadro($('#palco').getContext('2d'), S.p, personagens, s, Midia.recursos); } Pl.pinta(); $('#tempo-m').textContent = tc(t); if ($('#tempo')) $('#tempo').textContent = tcL(t); $('#tl-q').textContent = contaQ(t); marcaPalavra(); pintaMedidores(); const ag = $('.ag'), f = $('#faixas'); if (!ag) return; const x = 200 + px(t); ag.style.left = x + 'px'; if (toca && (x > f.scrollLeft + f.clientWidth - 60 || x < f.scrollLeft + 200)) f.scrollLeft = x - 260;
   const P = personagens[S.p.elenco[0].personagem]; pintaRapidas(P); pintaZoomMon();
 }
 let semente = 1;
@@ -485,7 +496,18 @@ $('#s-inicio').addEventListener('drop', tenta(async e => { const f = e.dataTrans
 const solta = $('#s-poses'); solta.ondrop = e => { e.preventDefault(); Poses.recebe([...e.dataTransfer.files]); };
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault());
 $$('[data-aba-e]').forEach(b => b.onclick = () => { $$('[data-aba-e]').forEach(x => x.classList.toggle('on', x === b)); for (const k of ['midia', 'trans', 'poses', 'rosto']) $('#e-' + k).hidden = b.dataset.abaE !== k; if (S) pintaMidia(); });
-$('#cheia').onclick = () => Pl.alterna();
+$('#cheia').onclick = $('#tl-cheia').onclick = () => Pl.alterna();
+$('#tl-tocar').onclick = () => { if (S) tocar(); }; $('#tl-ant').onclick = () => $('#q-ant').click(); $('#tl-prox').onclick = () => $('#q-prox').click(); $('#tl-ini').onclick = () => $('#ir-ini').click(); $('#tl-fim').onclick = () => $('#ir-fim').click();
+$('#tl-vel').value = String(vel); if ($('#tl-vel').value !== String(vel)) { vel = 1; $('#tl-vel').value = '1'; }
+$('#tl-vel').onchange = e => { const vai = !!toca; parar(); vel = +e.target.value; localStorage.setItem('aurora-vel', vel); if (vai) tocar(); };
+const poeLoop = () => { $('#tl-loop').classList.toggle('on', repete); $('#tl-loop').ariaPressed = String(repete); }; poeLoop(); $('#tl-loop').onclick = () => { repete = !repete; localStorage.setItem('aurora-loop', repete ? '1' : '0'); poeLoop(); };
+const poeVol = v => { ganho.gain.value = v / 100; $('#tl-volume').value = v; $('#tl-vol-n').textContent = v + '%'; }; poeVol(+(localStorage.getItem('aurora-volume') ?? 100)); $('#tl-volume').oninput = e => { poeVol(+e.target.value); localStorage.setItem('aurora-volume', e.target.value); };
+$('#tl-leg').onclick = () => { if (S && vozA()) janelaLegenda(); };
+$('#tl-sons').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); menu({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 4 }, [{ t: 'Pôr música', ic: 'musica', f: () => escolheSom('musica') }, { t: 'Pôr efeito na agulha', ic: 'efeito', f: () => escolheSom('efeitos') }]); };
+$$('[data-ferr]').forEach(b => b.onclick = () => poeFerr(b.dataset.ferr));
+// mão: arrasta a linha do tempo
+$('#faixas').addEventListener('pointerdown', e => { if (ferr !== 'mao' || e.button) return; e.preventDefault(); e.stopPropagation(); const f = $('#faixas'), x0 = e.clientX, y0 = e.clientY, sx = f.scrollLeft, sy = f.scrollTop; f.classList.add('puxa');
+  const mexe = ev => { f.scrollLeft = sx - (ev.clientX - x0); f.scrollTop = sy - (ev.clientY - y0); }; addEventListener('pointermove', mexe); addEventListener('pointerup', () => { removeEventListener('pointermove', mexe); f.classList.remove('puxa'); }, { once: true }); }, true);
 $$('[data-aba-d]').forEach(b => b.onclick = () => { $$('[data-aba-d]').forEach(x => x.classList.toggle('on', x === b)); $('#lado').hidden = b.dataset.abaD !== 'props'; $('#e-audio').hidden = b.dataset.abaD !== 'audio'; pintaAudio(); });
 $('#arq-som').onchange = tenta(async e => { const l = [...e.target.files]; e.target.value = ''; for (const f of l) await porSom(f, somPara, somPara === 'musica' ? 0 : t); });
 $('#criar').onclick = tenta(criar); $('#ordem').onchange = tenta(pintaLista);
@@ -498,7 +520,7 @@ addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tag
 addEventListener('keydown', e => {
   if (aba !== 'editor' || !S || $('#janela').open || /INPUT|TEXTAREA/.test(e.target.tagName) && !['checkbox', 'range'].includes(e.target.type)) return; if (Pl.tecla(e)) return; const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), P = personagens[S.p.elenco[0].personagem];
   if (c && k === 'z') { e.preventDefault(); parar(); e.shiftKey ? S.refaz() : S.desfaz(); } else if (c && k === 'y') { e.preventDefault(); parar(); S.refaz(); } else if (c || e.altKey) return;
-  else if (k === ' ') { e.preventDefault(); tocar(); } else if (k === 'escape') { sel = null; pintaEditor(); } else if (/^[1-9]$/.test(k) && Object.keys(P.poses)[k - 1]) usaPose(Object.keys(P.poses)[k - 1]);
+  else if (k === 'v' || k === 'c' || k === 'h') poeFerr({ v: 'sel', c: 'lamina', h: 'mao' }[k]); else if (k === ' ') { e.preventDefault(); tocar(); } else if (k === 'escape') { sel = null; pintaEditor(); } else if (/^[1-9]$/.test(k) && Object.keys(P.poses)[k - 1]) usaPose(Object.keys(P.poses)[k - 1]);
   else if (k === 'home' || k === 'end') { e.preventDefault(); vaiPara(k === 'home' ? 0 : duracao(S.p)); }
   else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); parar(); t = Math.min(duracao(S.p), Math.max(0, (Math.round(t * S.p.fps) + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 10 : 1)) / S.p.fps)); pintaTempo(); }
   else if (k === 's' && sel && ['imagens', 'audios', 'legendas', 'poses', 'expressoes', 'camera'].includes(sel.lista)) tenta(async () => S.faz('dividir', { lista: sel.lista, id: sel.id, t: +t.toFixed(4) }))();

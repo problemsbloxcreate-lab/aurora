@@ -7,15 +7,15 @@ const ABAIXA = dbLin(-10); // quanto a música desce quando alguém fala
  * Liga os trechos ao destino. t0 = de onde toca no projeto; ini = quando começa no relógio do contexto.
  * Devolve { fontes, faixas: { voz, musica, efeitos } (nós de cada faixa, para medir) }.
  */
-export function montaMistura(ctx, proj, sons, destino, t0 = 0, ini = 0) {
+export function montaMistura(ctx, proj, sons, destino, t0 = 0, ini = 0, vel = 1) { // vel: só a prévia (0,5x, 2x...); o vídeo sai em 1x
   const faixas = {}, fontes = [], fala = proj.opcoes.abaixaMusica ? trechosDeVoz(proj, sons) : [];
   for (const f of FAIXAS) { const g = ctx.createGain(); g.gain.value = ganhoFaixa(proj, f); g.connect(destino); faixas[f] = g; }
-  const quando = v => ini + v - t0; // tempo do projeto → relógio
+  const quando = v => ini + (v - t0) / vel; // tempo do projeto → relógio
   for (const a of proj.audios) {
     const pos = t0 - a.inicio, b = sons[a.arquivo]?.buffer; if (pos >= a.duracao || !b) continue;
     const n = ctx.createBufferSource(), g = ctx.createGain(), alvo = dbLin(a.db || 0), comeco = quando(a.inicio);
-    n.buffer = b; n.connect(g);
-    if (a.entrada && pos < a.entrada) { g.gain.setValueAtTime(alvo * Math.max(0, pos) / a.entrada, Math.max(ini, comeco)); g.gain.linearRampToValueAtTime(alvo, comeco + a.entrada); } else g.gain.value = alvo;
+    n.buffer = b; n.playbackRate.value = vel; n.connect(g);
+    if (a.entrada && pos < a.entrada) { g.gain.setValueAtTime(alvo * Math.max(0, pos) / a.entrada, Math.max(ini, comeco)); g.gain.linearRampToValueAtTime(alvo, quando(a.inicio + a.entrada)); } else g.gain.value = alvo;
     let saida = g;
     if (a.faixa === 'musica' && fala.length) { // abaixa 10 dB durante a fala, com rampas curtas
       const d = ctx.createGain(); g.connect(d); saida = d; let ult = ini;
